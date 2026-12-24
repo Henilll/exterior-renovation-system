@@ -26,10 +26,30 @@ get a material quantity and cost estimate with a downloadable report.
 ## Project structure
 
 ```
-frontend/       React application
-backend/        FastAPI application
-documentation/  Architecture and design notes
-sample_data/    Sample images and material data for testing
+ai-exterior-renovation-system/
+  frontend/
+    src/
+      components/
+      pages/
+      services/
+      assets/
+    public/
+    package.json
+  backend/
+    app/
+      routes/
+      services/
+      models/
+      schemas/
+      utils/
+    uploads/
+    generated/
+    reports/
+    requirements.txt
+  sample_data/
+  documentation/
+  .gitignore
+  README.md
 ```
 
 ## Running the backend
@@ -45,7 +65,18 @@ uvicorn app.main:app --reload
 API docs will be available at http://localhost:8000/docs and the health
 check at http://localhost:8000/api/health.
 
+## Running the frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+The app will be available at http://localhost:5173. API calls to `/api`
+are proxied to the backend on port 8000 during development.
+
 ## Status
 
-Under development. Backend API foundation is in place; frontend shell
-and the renovation workflow are being built step by step.
+Under development. Backend API and frontend shell are in place; the
+renovation workflow is being built step by step.
