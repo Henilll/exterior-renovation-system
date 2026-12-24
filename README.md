@@ -32,7 +32,20 @@ documentation/  Architecture and design notes
 sample_data/    Sample images and material data for testing
 ```
 
+## Running the backend
+
+```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+```
+
+API docs will be available at http://localhost:8000/docs and the health
+check at http://localhost:8000/api/health.
+
 ## Status
 
-Under development. Building the foundation first: backend API and
-frontend shell, then the renovation workflow step by step.
+Under development. Backend API foundation is in place; frontend shell
+and the renovation workflow are being built step by step.
