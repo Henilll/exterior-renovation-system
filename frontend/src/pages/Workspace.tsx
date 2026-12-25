@@ -101,7 +101,7 @@ function AssignMaterials({p,update,next}:{p:Project;update:(p:Project)=>void;nex
  if(!r||!photo)return <Empty title="No renovation parts">Select or draw a building part in Regions first.</Empty>
  const filtered=materials.filter(m=>m.available&&(!category||m.category===category)&&[m.name,m.category,m.description].join(' ').toLowerCase().includes(search.toLowerCase()))
  const area=r.measurement?.result.net_sqft
- const applicable=chosen?.unit==='rft'?(r.measurement?.result.length_m||0)/.3048:area||0
+ const applicable=chosen?.unit==='rft'?(r.measurement?.result.length_m||r.measurement?.result.estimated_width_m||0)/.3048:area||0
  const quantity=chosen&&applicable>0?applicable/chosen.coverage*(1+chosen.wastage/100):0
  const purchase=chosen&&['box','unit','panel'].includes(chosen.unit)?Math.ceil(quantity):Math.ceil(quantity*100)/100
  return <div className="material-workspace">
