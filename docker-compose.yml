@@ -1,0 +1,29 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      APP_ENV: development
+      DATABASE_URL: sqlite:////app/data/studio.db
+      IMAGE_STORAGE_PATH: /app/data/images
+      FRONTEND_URL: http://localhost:8080
+      DEMO_MODE: "true"
+      VISION_PROVIDER: ${VISION_PROVIDER:-none}
+      VISION_API_KEY: ${VISION_API_KEY:-}
+      VISION_MODEL: ${VISION_MODEL:-}
+      LOCAL_INPAINT_ENABLED: "false"
+    volumes:
+      - studio-data:/app/data
+    ports:
+      - "127.0.0.1:8000:8000"
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      - backend
+volumes:
+  studio-data:

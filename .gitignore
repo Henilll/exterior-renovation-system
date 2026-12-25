@@ -1,24 +1,14 @@
-# Python
+.env
+.env.*
+!.env.example
+data/
+.venv/
 __pycache__/
 *.py[cod]
-.venv/
-venv/
-
-# Node
+.pytest_cache/
 node_modules/
 dist/
-
-# Environment
-.env
-.env.local
-
-# App data
-*.db
-backend/uploads/
-backend/generated/
-backend/reports/
-
-# Editor / OS
-.vscode/
-.idea/
+*.tsbuildinfo
+playwright-report/
+test-results/
 .DS_Store

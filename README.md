@@ -1,82 +1,118 @@
-# AI Exterior Renovation System
+# Facade Studio
 
-A web app that helps homeowners plan an exterior renovation before
-construction begins. Upload a photo of your house, mark the building
-sections, apply renovation materials, preview the redesigned look, and
-get a material quantity and cost estimate with a downloadable report.
+A full-stack workspace for exterior renovation planning. Upload a house photo, confirm building regions, assign finishes, compare previews, enter measurements and download a cost report.
 
-## Planned workflow
+![Workspace overview](screenshots/overview.png)
 
-1. Upload a house exterior photo
-2. Identify building sections (walls, balcony, pillars, parapet, gate)
-3. Select materials for each section
-4. Preview the redesigned house
-5. Estimate surface areas from a known reference measurement
-6. Calculate material quantities and renovation cost
-7. Download a PDF report
+## Run locally
 
-## Tech stack
+Requirements: Python 3.11 or 3.12, Node.js 22.13 or newer, npm. No AI credentials are needed for manual editing and material simulation.
 
-- Frontend: React, TypeScript, Tailwind CSS, Konva
-- Backend: Python, FastAPI
-- Image processing: OpenCV, Pillow, NumPy
-- Database: SQLite
-- Report: ReportLab
-
-## Project structure
-
-```
-ai-exterior-renovation-system/
-  frontend/
-    src/
-      components/
-      pages/
-      services/
-      assets/
-    public/
-    package.json
-  backend/
-    app/
-      routes/
-      services/
-      models/
-      schemas/
-      utils/
-    uploads/
-    generated/
-    reports/
-    requirements.txt
-  sample_data/
-  documentation/
-  .gitignore
-  README.md
-```
-
-## Running the backend
+From the repository root:
 
 ```bash
-cd backend
-python -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload
+pip install -r backend/requirements.txt
+cp .env.example .env
+python -m alembic -c backend/alembic.ini upgrade head
+python -m uvicorn backend.app.main:app --reload --port 8000
 ```
 
-API docs will be available at http://localhost:8000/docs and the health
-check at http://localhost:8000/api/health.
-
-## Running the frontend
+In a second terminal:
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
-The app will be available at http://localhost:5173. API calls to `/api`
-are proxied to the backend on port 8000 during development.
+Open [http://localhost:5173](http://localhost:5173). The API is at [http://localhost:8000](http://localhost:8000) and its interactive documentation is at [http://localhost:8000/docs](http://localhost:8000/docs).
 
-## Status
+Development opens a private guest workspace with an illustrative sample project. Use the account menu to register and retain that workspace, or sign in to an existing account. Data lives in `data/studio.db` and images in `data/images`. Set `DEMO_MODE=false` to require registration.
 
-Under development. Backend API and frontend shell are in place; the
-renovation workflow is being built step by step.
+## Docker
+
+```bash
+docker compose up --build
+```
+
+Open [http://localhost:8080](http://localhost:8080). The named volume stores the database and images. The provided Compose configuration is for local development.
+
+## What is implemented
+
+- Registration, login, logout, password hashing, JWT sessions and project ownership.
+- Database backed dashboard, search, filtering, pagination, project editing, duplication and deletion.
+- Validated image upload with original preservation and resized processing copies.
+- Konva polygon drawing, editing, moving, undo and redo, zoom, pan and confirmation.
+- Automatic architectural outlines for walls, doors, windows, balconies, pillars and railings using optional Gemini/Groq vision or local models. Manual editing works without either.
+- Searchable catalogue of 44 finishes, including doors, window glazing, stone, tiles, railings, gates, panels and coatings. Custom materials and textures can be assigned per region.
+- Local OpenCV material rendering, optional local generative inpainting, version history and comparison.
+- Automatic area estimates from a confirmed door or a known reference rectangle, with opening subtraction and railing lengths. Manual measurements and planar calibration remain available.
+- Backend quantity, labour, tax and cost calculations, editable assumptions and automatic estimate updates.
+- ReportLab PDFs using the saved calculation result, with project images, measurements and cost breakdown.
+- Alembic migrations, SQLite by default, PostgreSQL compatible models and Docker configuration.
+
+## Free vision and local previews
+
+Material previews, measurements, estimates and reports work without an API key. The app has no paid image API integration. Its default preview applies colors and procedural textures to the selected regions, preserving the rest of the photograph.
+
+For automatic outlines and AI color suggestions, choose a free-tier vision provider. Create a key in [Google AI Studio](https://aistudio.google.com/apikey) or the [Groq Console](https://console.groq.com/keys). Put one of these configurations in the root `.env`, then restart the backend.
+
+```dotenv
+VISION_PROVIDER=gemini
+VISION_API_KEY=your-key
+VISION_MODEL=
+```
+
+Or use Groq.
+
+```dotenv
+VISION_PROVIDER=groq
+VISION_API_KEY=your-key
+VISION_MODEL=
+```
+
+The defaults are `gemini-3.5-flash-lite` and `qwen/qwen3.8-27b`. Model availability and free quotas depend on the account and region. Use a free-tier project without billing enabled if you want to avoid charges. The app sends the photo to the chosen provider for automatic outlines and when you request color suggestions. Review the provider's data terms before uploading private photos. Neither provider returns edited images in this integration. Apply suggested colors in Design studio, then generate a material simulation.
+
+### Automatic measurements
+
+After confirming detected outlines, a door can provide an assumed 3 × 7 ft scale. Measurements are saved for the photograph automatically. In **Measurements**, use **Calculate all regions** to supply a known rectangle, or to recalculate using the door. Existing manual measurements are preserved unless replacement is selected. Wall openings are subtracted using the confirmed door, window and gate outlines. Areas assume a shared plane and are advisory. Perspective, hidden surfaces and actual door sizes can cause substantial errors. Verify dimensions before using the estimate.
+
+### Fully local AI models
+
+For automatic outlines without a cloud key, or local mask suggestions and generative image editing, install the optional dependencies.
+
+```bash
+source .venv/bin/activate
+pip install -r backend/requirements-local-ai.txt
+```
+
+The first use downloads public model weights from Hugging Face. Local detection uses OWLv2 and mask suggestions use SAM. For generative previews, also set `LOCAL_INPAINT_ENABLED=true` in `.env` and restart the backend. The first local AI preview downloads the configured Stable Diffusion inpainting model. Downloads and inference can be large and slow, especially on CPU. Check the model licenses before use. The simulation remains available without these dependencies.
+
+## Tests
+
+```bash
+python -m pytest backend/tests -q
+cd frontend
+npm test
+npm run build
+npm run e2e
+```
+
+Playwright starts isolated local servers on ports 8001 and 5174 and uses installed Google Chrome on macOS when present. Otherwise install its browser with `npx playwright install chromium`. The workflow uses a temporary database and image directory, separate from development data. Backend tests use a temporary database and storage. Live provider tests require credentials and are not part of the default suite.
+
+## Deployment
+
+For PostgreSQL, install `backend/requirements-postgres.txt` and set `DATABASE_URL=postgresql+psycopg://...`. Run Alembic before starting the API. Set `APP_ENV=production`, a strong `JWT_SECRET_KEY`, `DEMO_MODE=false`, and the exact HTTPS `FRONTEND_URL`. Serve the frontend and API behind the same HTTPS origin with `/api` proxied to FastAPI. Persist and back up the database and image directory. Production needs a shared rate limiter and durable job queue for multiple instances.
+
+## Documentation
+
+- [Architecture and schema](docs/architecture.md)
+- [Workflow](docs/workflow.md)
+- [API routes](docs/api.md)
+- [Calculation methodology](docs/calculations.md)
+- [Limitations](docs/limitations.md)
+- [Delivery and verification](docs/delivery.md)
+
+The sample photograph is sourced from [Unsplash](https://images.unsplash.com/photo-1600596542815-ffad4c1539a9). The sample measurements and INR rates are illustrative. AI previews and simulations are conceptual, not construction drawings.

@@ -1,0 +1,15 @@
+export type User={id:string;name:string;email:string|null;role:string}
+export type Project={id:string;name:string;description:string;house_type:string;location:string;customer:string;status:string;sample:boolean;created_at:string;updated_at:string;image_count:number;region_count:number;estimate_count:number;cover:string|null;images?:Photo[];regions?:Region[];designs?:Design[];estimate?:Estimate|null}
+export type Photo={id:string;original:string;processed:string;width:number;height:number}
+export type Point=[number,number]
+export type Assignment={material_id:string;color:string|null;opacity:number}
+export type Region={id:string;image_id:string;label:string;points:Point[];confirmed:boolean;assignment:Assignment|null;measurement:{inputs:MeasureInput;result:MeasureResult}|null}
+export type Material={id:string;name:string;category:string;description:string;color:string;unit:string;coverage:number;rate:number;labour:number;wastage:number;available:boolean;owner_id:string|null;has_texture:boolean}
+export type MeasureInput={region_id:string;method:'wall'|'pillar'|'railing'|'reference'|'auto';unit:'ft'|'in'|'m'|'cm';area_unit:'sqft'|'sqm';width:number;height:number;openings:number;perimeter:number;segments:number[];reference:{width?:number;height?:number;box?:number[]}}
+export type MeasureResult={gross_sqm:number;opening_sqm:number;net_sqm:number;length_m:number;net_sqft:number;method:string;note:string}
+export type Design={id:string;image_id:string|null;path:string;method:string;instructions:string;selected:boolean;created_at:string}
+export type Override={coverage?:number;coats?:number;wastage?:number;quantity?:number;rate?:number;labour?:number}
+export type EstimateSettings={additional:number;tax_rate:number;tax_included:boolean;overrides:Record<string,Override>}
+export type EstimateItem={region_id:string;region:string;material:string;unit:string;applicable:number;applicable_unit:string;coverage:number;coats:number;wastage:number;base:number;quantity:number;rate:number;labour_rate:number;material_cost:number;labour_cost:number;total:number}
+export type Estimate={id:string;stale?:boolean;settings:EstimateSettings;result:{items:EstimateItem[];material_cost:number;labour_cost:number;additional:number;subtotal:number;tax_rate:number;tax_included:boolean;tax:number;total:number}}
+export type ProjectList={items:Project[];total:number;stats:{projects:number;drafts:number;estimates:number;in_progress:number}}
