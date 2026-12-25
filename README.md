@@ -2,13 +2,13 @@
 
 A full-stack workspace for exterior renovation planning. Upload a house photo, confirm building regions, assign finishes, compare previews, enter measurements and download a cost report.
 
-![Workspace overview](screenshots/overview.png)
+For setup on another computer, see [Run Facade Studio](README-setup.md). The guide covers Docker and separate backend and frontend commands.
 
 ## Demo video
 
-[![Watch the Facade Studio demo on YouTube](https://img.youtube.com/vi/54Wy1xoKQlE/hqdefault.jpg)](https://youtu.be/54Wy1xoKQlE)
+[![Watch the Facade Studio demo on YouTube](https://img.youtube.com/vi/HoFuhy_GGSA/hqdefault.jpg)](https://youtu.be/HoFuhy_GGSA)
 
-[Watch the demo on YouTube](https://youtu.be/54Wy1xoKQlE)
+[Watch the demo on YouTube](https://youtu.be/HoFuhy_GGSA)
 
 ## Submission example
 
@@ -19,44 +19,6 @@ The example includes the original photograph, the renovated preview and the expo
 | ![Original house](submission-example/original-house.png) | ![Renovated house](submission-example/renovated-preview.png) |
 
 Download the [renovation report](submission-example/renovation-report.pdf) for the area estimates, quantities, material and labour costs, and assumptions. This example covers a glass door and a side wall. The grand total is INR 20,054.36, including INR 1,000 in additional charges. Rates and measurements are illustrative.
-
-## Workflow screenshots
-
-### 1. Material library
-
-Browse finishes, customize rates or add a material to the library.
-
-![Material library with customizable finishes](screenshots/material-library.png)
-
-### 2. Building regions
-
-Request AI suggestions for building parts or draw a polygon manually. Select parts to renovate and adjust their outlines before confirming them.
-
-![Building regions with detected outlines and polygon tools](screenshots/building-regions.png)
-
-### 3. Choose materials
-
-Select a surface on the photograph, choose a finish and compare the live preview with the original.
-
-![Material selection and live comparison](screenshots/material-selection.png)
-
-### 4. Measurements
-
-Calculate regions using a reference such as an assumed 3 × 7 ft door. Users can supply a known reference or adjust measurements. A single photo provides approximate scale.
-
-![Automatic surface measurements](screenshots/measurements.png)
-
-### 5. Estimation settings
-
-Edit coverage, coats, wastage, material rates, labour rates and quantities for each region.
-
-![Editable estimation inputs](screenshots/estimation-inputs.png)
-
-### 6. Estimation summary
-
-Review material and labour costs, additional charges and tax. Open the report to download the estimate with both images.
-
-![Cost summary and grand total](screenshots/estimation-summary.png)
 
 ## System architecture
 
@@ -77,6 +39,8 @@ flowchart LR
 
 ## User workflow
 
+See the [step by step user workflow](docs/workflow.md) for guidance on detection, manual polygons, materials, measurements and reports.
+
 ```mermaid
 flowchart TD
   A[Open workspace or sign in] --> B[Create project and upload photo]
@@ -92,40 +56,9 @@ flowchart TD
   J --> K
 ```
 
-## Run locally
+## Run the project
 
-Requirements: Python 3.11 or 3.12, Node.js 22.13 or newer, npm. No AI credentials are needed for manual editing and material simulation.
-
-From the repository root:
-
-```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
-pip install -r backend/requirements.txt
-cp .env.example .env
-python -m alembic -c backend/alembic.ini upgrade head
-python -m uvicorn backend.app.main:app --reload --port 8000
-```
-
-In a second terminal:
-
-```bash
-cd frontend
-npm ci
-npm run dev
-```
-
-Open [http://localhost:5173](http://localhost:5173). The API is at [http://localhost:8000](http://localhost:8000) and its interactive documentation is at [http://localhost:8000/docs](http://localhost:8000/docs).
-
-Development opens a private guest workspace with an illustrative sample project. Use the account menu to register and retain that workspace, or sign in to an existing account. Data lives in `data/studio.db` and images in `data/images`. Set `DEMO_MODE=false` to require registration.
-
-## Docker
-
-```bash
-docker compose up --build
-```
-
-Open [http://localhost:8080](http://localhost:8080). The named volume stores the database and images. The provided Compose configuration is for local development.
+Follow [Run Facade Studio](README-setup.md) for a fresh installation using Docker or separate backend and frontend terminals. The guide includes commands for macOS, Linux and Windows.
 
 ## What is implemented
 
@@ -199,10 +132,53 @@ For PostgreSQL, install `backend/requirements-postgres.txt` and set `DATABASE_UR
 ## Documentation
 
 - [Architecture and schema](docs/architecture.md)
-- [Workflow](docs/workflow.md)
+- [User workflow](docs/workflow.md)
+- [Setup and run guide](README-setup.md)
 - [API routes](docs/api.md)
 - [Calculation methodology](docs/calculations.md)
 - [Limitations](docs/limitations.md)
 - [Delivery and verification](docs/delivery.md)
 
 The sample photograph is sourced from [Unsplash](https://images.unsplash.com/photo-1600596542815-ffad4c1539a9). The sample measurements and INR rates are illustrative. AI previews and simulations are conceptual, not construction drawings.
+
+## Application screenshots
+
+![Facade Studio workspace overview](screenshots/overview.png)
+
+### Workflow screens
+
+#### 1. Material library
+
+Browse finishes, customize rates or add a material to the library.
+
+![Material library with customizable finishes](screenshots/material-library.png)
+
+#### 2. Building regions
+
+Request AI suggestions for building parts or draw a polygon manually. Select parts to renovate and adjust their outlines before confirming them.
+
+![Building regions with detected outlines and polygon tools](screenshots/building-regions.png)
+
+#### 3. Choose materials
+
+Select a surface on the photograph, choose a finish and compare the live preview with the original.
+
+![Material selection and live comparison](screenshots/material-selection.png)
+
+#### 4. Measurements
+
+Calculate regions using a reference such as an assumed 3 × 7 ft door. Users can supply a known reference or adjust measurements. A single photo provides approximate scale.
+
+![Automatic surface measurements](screenshots/measurements.png)
+
+#### 5. Estimation settings
+
+Edit coverage, coats, wastage, material rates, labour rates and quantities for each region.
+
+![Editable estimation inputs](screenshots/estimation-inputs.png)
+
+#### 6. Estimation summary
+
+Review material and labour costs, additional charges and tax. Open the report to download the estimate with both images.
+
+![Cost summary and grand total](screenshots/estimation-summary.png)
