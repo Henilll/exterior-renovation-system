@@ -26,7 +26,7 @@ Follow [README](../README.md) to install and run. The local frontend is http://l
 
 ## Repository and limitations
 
-The project repository is [ai-exterior-renovation-system](https://github.com/Henilll/ai-exterior-renovation-system). A [submission example](../submission-example/renovation-report.pdf) includes the original image, renovated preview and estimate. Live provider calls require credentials. Outlines, previews and measurements require review. Deployment limitations are listed in [limitations](limitations.md).
+The project repository is [exterior-renovation-system](https://github.com/Henilll/exterior-renovation-system). A [submission example](../submission-example/renovation-report.pdf) includes the original image, renovated preview and estimate. Live provider calls require credentials. Outlines, previews and measurements require review. Deployment limitations are listed in [limitations](limitations.md).
 
 ## Verification results
 

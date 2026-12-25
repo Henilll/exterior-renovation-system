@@ -7,8 +7,8 @@ This guide covers running Facade Studio on another computer. Choose Docker for a
 Install Git, then run these commands in a terminal.
 
 ```bash
-git clone https://github.com/Henilll/ai-exterior-renovation-system.git
-cd ai-exterior-renovation-system
+git clone https://github.com/Henilll/exterior-renovation-system.git
+cd exterior-renovation-system
 ```
 
 Run the remaining commands from this folder unless a step says otherwise.
