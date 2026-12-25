@@ -6,9 +6,9 @@ A full-stack workspace for exterior renovation planning. Upload a house photo, c
 
 ## Demo video
 
-Video link will be added after the YouTube upload.
+[![Watch the Facade Studio demo on YouTube](https://img.youtube.com/vi/54Wy1xoKQlE/hqdefault.jpg)](https://youtu.be/54Wy1xoKQlE)
 
-<!-- Replace the line above with [Watch the demo on YouTube](YOUR_YOUTUBE_URL). -->
+[Watch the demo on YouTube](https://youtu.be/54Wy1xoKQlE)
 
 ## Submission example
 
