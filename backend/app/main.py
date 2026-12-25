@@ -674,6 +674,13 @@ def pdf(pid:str,u:M.User=Depends(security.current),s:Session=Depends(db)):
     if not p.estimates: raise HTTPException(422,"Calculate an estimate first")
     e=p.estimates[-1]
     if is_stale(p,e): raise HTTPException(409,"Estimate is out of date. Recalculate before downloading.")
+    selected=next((d for d in p.designs if d.selected),None)
+    if not p.designs:
+        use_live_design(s,p)
+    elif selected and selected.method=="live":
+        regs=live_regions(p,selected.image_id)
+        if regs and selected.instructions!="live:"+live_signature(regs):
+            use_live_design(s,p,selected.image_id)
     data=report.generate(p,e)
     s.add(M.Report(project_id=pid,estimate_id=e.id));s.commit()
     return StreamingResponse(io.BytesIO(data),media_type="application/pdf",headers={"Content-Disposition":'attachment; filename="renovation-report.pdf"'})

@@ -329,3 +329,19 @@ def test_skip_design_uses_saved_live_preview_in_pdf(client):
     text=" ".join(page.extract_text() for page in pdf.pages)
     assert "Original photograph" in text and "Renovated preview" in text
     assert sum(len(page.images) for page in pdf.pages)>=2
+
+
+def test_report_creates_preview_and_category_totals_without_design_step(client):
+    c=client;user(c);pid=project(c);base="/api/projects/"+pid
+    im=c.post(base+"/images",files={"file":("house.png",image_bytes(),"image/png")}).json()["images"][0]
+    rid=c.post(base+"/regions",json={"image_id":im["id"],"label":"Wall",
+        "points":[[.1,.1],[.7,.1],[.7,.7],[.1,.7]]}).json()["regions"][0]["id"]
+    mat=next(m for m in c.get("/api/materials").json() if m["category"]=="Exterior paint")
+    assert c.put(base+"/regions/"+rid+"/assignment",json={"material_id":mat["id"]}).status_code==200
+    pdf_response=c.get(base+"/report")
+    assert pdf_response.status_code==200,pdf_response.text[:100]
+    pdf=PdfReader(io.BytesIO(pdf_response.content))
+    text=" ".join(page.extract_text() for page in pdf.pages)
+    assert "Original photograph" in text and "Renovated preview" in text
+    assert "Cost by category" in text and "Exterior paint" in text
+    assert sum(len(page.images) for page in pdf.pages)>=2
