@@ -4,6 +4,22 @@ A full-stack workspace for exterior renovation planning. Upload a house photo, c
 
 ![Workspace overview](screenshots/overview.png)
 
+## Demo video
+
+Video link will be added after the YouTube upload.
+
+<!-- Replace the line above with [Watch the demo on YouTube](YOUR_YOUTUBE_URL). -->
+
+## Submission example
+
+The example includes the original photograph, the renovated preview and the exported cost report.
+
+| Original photograph | Renovated preview |
+| --- | --- |
+| ![Original house](submission-example/original-house.png) | ![Renovated house](submission-example/renovated-preview.png) |
+
+Download the [renovation report](submission-example/renovation-report.pdf) for the area estimates, quantities, material and labour costs, and assumptions. The example grand total is INR 127,907.07. Rates and measurements are illustrative.
+
 ## Run locally
 
 Requirements: Python 3.11 or 3.12, Node.js 22.13 or newer, npm. No AI credentials are needed for manual editing and material simulation.
