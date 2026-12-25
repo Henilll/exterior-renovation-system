@@ -18,7 +18,79 @@ The example includes the original photograph, the renovated preview and the expo
 | --- | --- |
 | ![Original house](submission-example/original-house.png) | ![Renovated house](submission-example/renovated-preview.png) |
 
-Download the [renovation report](submission-example/renovation-report.pdf) for the area estimates, quantities, material and labour costs, and assumptions. The example grand total is INR 127,907.07. Rates and measurements are illustrative.
+Download the [renovation report](submission-example/renovation-report.pdf) for the area estimates, quantities, material and labour costs, and assumptions. This example covers a glass door and a side wall. The grand total is INR 20,054.36, including INR 1,000 in additional charges. Rates and measurements are illustrative.
+
+## Workflow screenshots
+
+### 1. Material library
+
+Browse finishes, customize rates or add a material to the library.
+
+![Material library with customizable finishes](screenshots/material-library.png)
+
+### 2. Building regions
+
+Request AI suggestions for building parts or draw a polygon manually. Select parts to renovate and adjust their outlines before confirming them.
+
+![Building regions with detected outlines and polygon tools](screenshots/building-regions.png)
+
+### 3. Choose materials
+
+Select a surface on the photograph, choose a finish and compare the live preview with the original.
+
+![Material selection and live comparison](screenshots/material-selection.png)
+
+### 4. Measurements
+
+Calculate regions using a reference such as an assumed 3 × 7 ft door. Users can supply a known reference or adjust measurements. A single photo provides approximate scale.
+
+![Automatic surface measurements](screenshots/measurements.png)
+
+### 5. Estimation settings
+
+Edit coverage, coats, wastage, material rates, labour rates and quantities for each region.
+
+![Editable estimation inputs](screenshots/estimation-inputs.png)
+
+### 6. Estimation summary
+
+Review material and labour costs, additional charges and tax. Open the report to download the estimate with both images.
+
+![Cost summary and grand total](screenshots/estimation-summary.png)
+
+## System architecture
+
+```mermaid
+flowchart LR
+  UI[React workspace] -->|API requests and uploads| API[FastAPI]
+  API --> DB[(SQLAlchemy / SQLite or PostgreSQL)]
+  API --> Store[Image storage]
+  API --> Jobs[Background image jobs]
+  Jobs --> Overlay[OpenCV simulation]
+  Jobs --> Vision[Optional Gemini or Groq vision]
+  Jobs --> Local[Optional local detection and inpainting]
+  Jobs --> SAM[Optional local SAM]
+  API --> Engine[Measurement and cost services]
+  Engine --> DB
+  API --> PDF[ReportLab PDF]
+```
+
+## User workflow
+
+```mermaid
+flowchart TD
+  A[Open workspace or sign in] --> B[Create project and upload photo]
+  B --> C[Detect building parts or draw polygons]
+  C --> D[Adjust and confirm regions]
+  D --> E[Choose or customize materials]
+  E --> F[Compare original and renovation preview]
+  E --> G[Calculate or adjust measurements]
+  G --> H[Review quantities and edit rates]
+  H --> I[Review cost breakdown]
+  F --> J[Select preview for report]
+  I --> K[Download PDF report]
+  J --> K
+```
 
 ## Run locally
 
