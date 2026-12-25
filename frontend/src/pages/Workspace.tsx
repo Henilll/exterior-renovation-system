@@ -1,4 +1,4 @@
-import {useEffect,useState,lazy,Suspense} from 'react'
+import {useEffect,useState,useMemo,lazy,Suspense} from 'react'
 const CostChart=lazy(()=>import('../components/CostChart'))
 import {useParams,useNavigate,useSearchParams,Link} from 'react-router-dom'
 import {useQuery,useQueryClient} from '@tanstack/react-query'
@@ -8,6 +8,7 @@ import type {Project,Region,Material,MeasureInput,EstimateSettings,Override} fro
 import {Busy,ErrorBox,Field,Modal,Badge,Empty} from '../components/ui'
 import {RegionEditor,waitJob} from '../components/RegionEditor'
 import {RenderBoundary} from '../components/RenderBoundary'
+import {MaterialPreview} from '../components/MaterialPreview'
 import {useUI} from '../stores/ui'
 
 const tabs=[['overview','Overview',House],['upload','Photo',ImageIcon],['regions','Regions',ScanLine],['materials','Materials',Layers3],['design','Design studio',Palette],['measure','Measurements',ClipboardList],['estimate','Estimation',Calculator],['report','Report',FileText]] as const
@@ -40,6 +41,13 @@ export function Workspace(){
  {tab==='estimate'&&<Estimation p={p} next={()=>go('report')}/>}
  {tab==='report'&&<ReportPanel p={p} back={()=>go('estimate')}/>}
  </RenderBoundary>
+ {tab!=='overview'&&tab!=='report'&&<div className="workflow-nav">
+  <button className="secondary" onClick={()=>go(tabs[Math.max(0,tabs.findIndex(t=>t[0]===tab)-1)][0])}><ArrowLeft size={16}/> Previous step</button>
+  <span>Step {tabs.findIndex(t=>t[0]===tab)+1} of {tabs.length}</span>
+  <button className="primary" disabled={(tab==='upload'&&!p.image_count)||(tab==='regions'&&!p.region_count)||(tab==='materials'&&!p.regions?.some(r=>r.assignment))}
+   onClick={()=>go(tabs[Math.min(tabs.length-1,tabs.findIndex(t=>t[0]===tab)+1)][0])}>
+   Next · {tabs[Math.min(tabs.length-1,tabs.findIndex(t=>t[0]===tab)+1)][1]} <ArrowRight size={16}/></button>
+ </div>}
  {edit&&<Modal title="Edit project" onClose={()=>setEdit(false)}><form className="form-stack" onSubmit={save}><Field label="Project name"><input name="name" defaultValue={p.name} required/></Field>
  <Field label="Location"><input name="location" defaultValue={p.location}/></Field><Field label="House type"><select name="house_type" defaultValue={p.house_type}>{['Independent house','Villa','Townhouse','Apartment','Other'].map(x=><option key={x}>{x}</option>)}</select></Field>
  <Field label="Customer"><input name="customer" defaultValue={p.customer}/></Field><Field label="Description"><textarea name="description" defaultValue={p.description}/></Field>
@@ -62,20 +70,62 @@ export function Upload({p,update,next}:{p:Project;update:(p:Project)=>void;next:
  {!!p.images?.length&&<><h3>Saved photographs</h3><div className="photo-strip">{p.images.map(i=><img key={i.id} src={media(p.id,i.processed)} alt="Saved exterior"/>)}</div></>}
  </div>
 }
+const EMPTY_MATERIALS:Material[]=[]
 function AssignMaterials({p,update,next}:{p:Project;update:(p:Project)=>void;next:()=>void}){
- const {data:materials=[],error}=useQuery({queryKey:['materials'],queryFn:getMaterials})
- const [rid,setRid]=useState(''),[mid,setMid]=useState(''),[color,setColor]=useState('#c5af91'),[opacity,setOpacity]=useState(.65),[err,setErr]=useState(''),[search,setSearch]=useState(''),[category,setCategory]=useState('')
+ const {data,error}=useQuery({queryKey:['materials'],queryFn:getMaterials})
+ const materials=data||EMPTY_MATERIALS
+ const [rid,setRid]=useState(''),[mid,setMid]=useState(''),[color,setColor]=useState('#c5af91'),[opacity,setOpacity]=useState(.65)
+ const [err,setErr]=useState(''),[search,setSearch]=useState(''),[category,setCategory]=useState(''),[busy,setBusy]=useState(false)
  const r=p.regions?.find(x=>x.id===rid)||p.regions?.[0]
- useEffect(()=>{setMid(r?.assignment?.material_id||'');setColor(r?.assignment?.color||materials.find(m=>m.id===r?.assignment?.material_id)?.color||'#c5af91');setOpacity(r?.assignment?.opacity??.65)},[r?.id,r?.assignment?.material_id,materials])
- async function apply(){if(!r||!mid)return;try{const x=await api.put<Project>('/projects/'+p.id+'/regions/'+r.id+'/assignment',{material_id:mid,color,opacity});update(x.data);setErr('')}catch(e){setErr(errorText(e))}}
- async function remove(){if(!r)return;try{const x=await api.delete<Project>('/projects/'+p.id+'/regions/'+r.id+'/assignment');update(x.data)}catch(e){setErr(errorText(e))}}
- if(!r)return <Empty title="No confirmed regions">Draw and save a region before assigning materials.</Empty>
- return <div className="panel form-stack"><h2>Assign finishes</h2><Field label="Building region"><select value={r.id} onChange={e=>setRid(e.target.value)}>{p.regions?.map(x=><option key={x.id} value={x.id}>{x.label}</option>)}</select></Field>
- <div className="form-grid"><Field label="Search finishes"><input placeholder="Glass, teak, stone…" value={search} onChange={e=>setSearch(e.target.value)}/></Field>
- <Field label="Material category"><select value={category} onChange={e=>setCategory(e.target.value)}><option value="">All categories</option>{[...new Set(materials.map(m=>m.category))].sort().map(c=><option key={c}>{c}</option>)}</select></Field></div>
- <div className="material-picker">{materials.filter(m=>m.available&&(!category||m.category===category)&&[m.name,m.category,m.description].join(' ').toLowerCase().includes(search.toLowerCase())).map(m=><button key={m.id} className={'pick-card '+(mid===m.id?'selected':'')} onClick={()=>{setMid(m.id);setColor(m.color)}}><span style={{background:m.color}}/><strong>{m.name}</strong><small>{m.category} · {money(m.rate)}/{m.unit}</small></button>)}</div>
- <div className="form-grid"><Field label="Preview color"><input type="color" value={color} onChange={e=>setColor(e.target.value)}/></Field><Field label="Overlay opacity"><input type="range" min="0" max="1" step=".05" value={opacity} onChange={e=>setOpacity(+e.target.value)}/></Field></div>
- <ErrorBox message={err||(error?errorText(error):'')}/><div className="modal-actions"><button className="primary" disabled={!mid} onClick={apply}>Save assignment</button>{r.assignment&&<button className="secondary" onClick={remove}>Remove</button>}<button className="secondary" onClick={next}>Design studio <ArrowRight size={16}/></button></div></div>
+ const photo=p.images?.find(i=>i.id===r?.image_id)
+ const surfaces=useMemo(()=>(p.regions||[]).filter(x=>x.image_id===photo?.id&&x.confirmed),[p.regions,photo?.id])
+ const chosen=materials.find(m=>m.id===mid)
+ const draft=useMemo(()=>chosen?{material:chosen,color,opacity}:null,[chosen,color,opacity])
+ useEffect(()=>{
+  const id=r?.assignment?.material_id||''
+  setMid(id);setColor(r?.assignment?.color||materials.find(m=>m.id===id)?.color||'#c5af91')
+  setOpacity(r?.assignment?.opacity??.65);setErr('')
+ },[r?.id,r?.assignment?.material_id,r?.assignment?.color,r?.assignment?.opacity,materials])
+ async function apply(materialId=mid,finishColor=color){
+  if(!r||!materialId)return
+  setBusy(true);setErr('')
+  try{const x=await api.put<Project>('/projects/'+p.id+'/regions/'+r.id+'/assignment',{material_id:materialId,color:finishColor,opacity});update(x.data)}
+  catch(e){setErr(errorText(e))}finally{setBusy(false)}
+ }
+ async function remove(){
+  if(!r)return;setBusy(true)
+  try{const x=await api.delete<Project>('/projects/'+p.id+'/regions/'+r.id+'/assignment');update(x.data)}
+  catch(e){setErr(errorText(e))}finally{setBusy(false)}
+ }
+ function pick(m:Material){setMid(m.id);setColor(m.color);void apply(m.id,m.color)}
+ if(!r||!photo)return <Empty title="No renovation parts">Select or draw a building part in Regions first.</Empty>
+ const filtered=materials.filter(m=>m.available&&(!category||m.category===category)&&[m.name,m.category,m.description].join(' ').toLowerCase().includes(search.toLowerCase()))
+ const area=r.measurement?.result.net_sqft
+ const applicable=chosen?.unit==='rft'?(r.measurement?.result.length_m||0)/.3048:area||0
+ const quantity=chosen&&applicable>0?applicable/chosen.coverage*(1+chosen.wastage/100):0
+ const purchase=chosen&&['box','unit','panel'].includes(chosen.unit)?Math.ceil(quantity):Math.ceil(quantity*100)/100
+ return <div className="material-workspace">
+  <MaterialPreview src={media(p.id,photo.processed)} regions={surfaces} materials={materials} selectedId={r.id} draft={draft} onSelect={setRid}/>
+  <section className="panel form-stack finish-panel"><div><div className="eyebrow">FINISH SELECTION</div><h2>Choose a material</h2></div>
+   <p className="muted">Selected surface · <strong>{r.label}</strong></p>
+   <Field label="Surface"><select value={r.id} onChange={e=>setRid(e.target.value)}>{p.regions?.map((x,i)=><option key={x.id} value={x.id}>{x.label} · {i+1}</option>)}</select></Field>
+   <Field label="Search finishes"><input placeholder="Stone, glass, oak…" value={search} onChange={e=>setSearch(e.target.value)}/></Field>
+   <Field label="Category"><select value={category} onChange={e=>setCategory(e.target.value)}><option value="">All categories</option>{[...new Set(materials.map(m=>m.category))].sort().map(c=><option key={c}>{c}</option>)}</select></Field>
+   <div className="finish-options">{filtered.map(m=><button key={m.id} className={'finish-option '+(mid===m.id?'selected':'')} aria-pressed={mid===m.id} disabled={busy} onClick={()=>pick(m)}>
+    <span className="finish-swatch" style={{backgroundColor:m.color,backgroundImage:'linear-gradient(135deg,#ffffff35,transparent 50%,#00000018)'}}/>
+    <span><strong>{m.name}</strong><small>{m.category} · {money(m.rate)}/{m.unit}</small></span>{mid===m.id&&<Check size={16}/>}
+   </button>)}</div>
+   {!filtered.length&&<p className="muted">No matching finishes.</p>}
+   <div className="form-grid"><Field label="Preview color"><input type="color" value={color} onChange={e=>setColor(e.target.value)}/></Field>
+   <Field label="Finish opacity"><input type="range" min="0" max="1" step=".05" value={opacity} onChange={e=>setOpacity(+e.target.value)}/></Field></div>
+   {chosen&&<div className="measurement-result"><strong>{chosen.name}</strong><p className="muted">{chosen.description}</p>
+    {applicable>0&&<p>Approx. {purchase} {chosen.unit} · {money(purchase*chosen.rate+applicable*chosen.labour)} including labour</p>}</div>}
+   <ErrorBox message={err||(error?errorText(error):'')}/>
+   <div className="modal-actions"><button className="primary" disabled={!mid||busy} onClick={()=>apply()}><Check size={16}/> Save appearance</button>
+    {r.assignment&&<button className="secondary" disabled={busy} onClick={remove}>Remove finish</button>}
+    <button className="secondary" onClick={next}>Design studio <ArrowRight size={16}/></button></div>
+  </section>
+ </div>
 }
 function DesignStudio({p,update}:{p:Project;update:(p:Project)=>void}){
  const [instructions,setInstructions]=useState(''),[busy,setBusy]=useState(false),[err,setErr]=useState(''),[chosen,setChosen]=useState(''),[slider,setSlider]=useState(50)

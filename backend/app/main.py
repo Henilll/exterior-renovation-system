@@ -343,6 +343,13 @@ def delete_material(mid:str,u:M.User=Depends(security.current),s:Session=Depends
     if name: storage.remove([name])
     return {"ok":True}
 
+@app.get("/api/materials/{mid}/texture")
+def get_texture(mid:str,u:M.User=Depends(security.current),s:Session=Depends(db)):
+    m=material(s,u,mid)
+    if not m.texture: raise HTTPException(404,"Material has no texture.")
+    return FileResponse(storage.path(m.texture),media_type="image/png")
+
+
 @app.post("/api/materials/{mid}/texture")
 async def texture(mid:str,file:UploadFile=File(...),u:M.User=Depends(security.current),s:Session=Depends(db)):
     m=material(s,u,mid)

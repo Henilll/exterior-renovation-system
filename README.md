@@ -46,6 +46,8 @@ Open [http://localhost:8080](http://localhost:8080). The named volume stores the
 - Validated image upload with original preservation and resized processing copies.
 - Konva polygon drawing, editing, moving, undo and redo, zoom, pan and confirmation.
 - Automatic architectural outlines for walls, doors, windows, balconies, pillars and railings using optional Gemini/Groq vision or local models. Manual editing works without either.
+- Interactive photo previews with click-to-select surfaces, original/finish comparison, lighting-aware textures and custom texture uploads.
+- Guided next/previous step navigation across the workspace.
 - Searchable catalogue of 44 finishes, including doors, window glazing, stone, tiles, railings, gates, panels and coatings. Custom materials and textures can be assigned per region.
 - Local OpenCV material rendering, optional local generative inpainting, version history and comparison.
 - Automatic area estimates from a confirmed door or a known reference rectangle, with opening subtraction and railing lengths. Manual measurements and planar calibration remain available.

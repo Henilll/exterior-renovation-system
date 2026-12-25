@@ -31,7 +31,7 @@ The workspace is a local Git repository on `main`; no GitHub remote or published
 ## Verification results
 
 - Backend pytest: 8 passed, including calculation examples, workflow persistence, PDF text, authorization and automatic outline processing.
-- Frontend Vitest: 5 passed.
+- Frontend Vitest: 7 passed.
 - Playwright: 2 passed (desktop workflow and mobile navigation).
 - TypeScript and Vite production build: passed.
 - Alembic upgrade and schema check: passed.

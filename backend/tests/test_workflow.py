@@ -264,3 +264,16 @@ def test_confirm_adjusted_detection(client,monkeypatch):
     assert response.status_code==200,response.text
     region=response.json()["regions"][0]
     assert region["label"]=="Front door" and region["points"]==points
+
+
+def test_material_texture_is_private(client):
+    c=client;user(c)
+    response=c.post("/api/materials",json={"name":"Custom stone","category":"Stone cladding",
+        "unit":"box","coverage":10,"rate":100,"labour":20})
+    assert response.status_code==200,response.text
+    mid=response.json()["id"]
+    uploaded=c.post("/api/materials/"+mid+"/texture",files={"file":("stone.png",image_bytes(),"image/png")})
+    assert uploaded.status_code==200,uploaded.text
+    assert c.get("/api/materials/"+mid+"/texture").status_code==200
+    user(c)
+    assert c.get("/api/materials/"+mid+"/texture").status_code==404
