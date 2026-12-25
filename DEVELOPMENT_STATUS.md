@@ -15,7 +15,7 @@ Implementation is in `backend/` and `frontend/`; setup and design notes are in `
 
 ## Verification
 
-Backend pytest: 15 passed. Frontend Vitest: 7 passed. Playwright: 2 passed. Production build: passed. Alembic upgrade and schema check: passed. Live external provider calls require credentials and were not run.
+Backend pytest: 16 passed. Frontend Vitest: 7 passed. Playwright: 2 passed. Production build: passed. Alembic upgrade and schema check: passed. Live external provider calls require credentials and were not run.
 
 ## Known limitations
 

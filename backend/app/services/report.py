@@ -23,12 +23,14 @@ def generate(project, estimate):
     def photo(name):
         im=Image(str(path(name))); im._restrictSize(165*mm,85*mm); return im
     selected=next((d for d in project.designs if d.selected),None)
+    if not selected and project.designs:
+        selected=next((d for d in reversed(project.designs) if d.method=="live"),project.designs[-1])
     original=next((i for i in project.images if selected and i.id==selected.image_id),None)
     if not original and project.images: original=project.images[-1]
     if original:
         story.extend([p("Original photograph","Heading2"),photo(original.processed)])
     if selected:
-        story.extend([p(f"Selected preview · {selected.method}","Heading2"),photo(selected.path)])
+        story.extend([p("Renovated preview" if selected.method=="live" else f"Selected preview · {selected.method}","Heading2"),photo(selected.path)])
     story.extend([p("Measurements and materials","Heading2")])
     for r in project.regions:
         m=r.measurement

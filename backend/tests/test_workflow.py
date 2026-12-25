@@ -306,3 +306,26 @@ def test_manual_area_with_length_material_uses_entered_width(client):
     assigned=c.put(base+"/regions/"+rid+"/assignment",json={"material_id":mat["id"]})
     assert assigned.status_code==200,assigned.text
     assert assigned.json()["estimate"]["result"]["items"][0]["applicable"]==6
+
+
+def test_skip_design_uses_saved_live_preview_in_pdf(client):
+    c=client;user(c);pid=project(c);base="/api/projects/"+pid
+    photo=c.post(base+"/images",files={"file":("house.png",image_bytes(),"image/png")}).json()["images"][0]
+    rid=c.post(base+"/regions",json={"image_id":photo["id"],"label":"Wall",
+        "points":[[.1,.1],[.7,.1],[.7,.7],[.1,.7]]}).json()["regions"][0]["id"]
+    mat=c.get("/api/materials").json()[0]
+    assert c.put(base+"/regions/"+rid+"/assignment",json={"material_id":mat["id"]}).status_code==200
+    preview=io.BytesIO();Image.new("RGB",(640,480),(180,70,40)).save(preview,"PNG")
+    saved=c.post(base+"/designs/live",params={"image_id":photo["id"]},
+        files={"file":("preview.png",preview.getvalue(),"image/png")})
+    assert saved.status_code==200,saved.text
+    selected=c.post(base+"/designs/use-live")
+    assert selected.status_code==200,selected.text
+    design=next(d for d in selected.json()["designs"] if d["selected"])
+    assert design["id"]==saved.json()["design_id"]
+    report=c.get(base+"/report")
+    assert report.status_code==200,report.text[:100]
+    pdf=PdfReader(io.BytesIO(report.content))
+    text=" ".join(page.extract_text() for page in pdf.pages)
+    assert "Original photograph" in text and "Renovated preview" in text
+    assert sum(len(page.images) for page in pdf.pages)>=2

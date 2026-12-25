@@ -1,4 +1,4 @@
-import {useEffect,useState,useMemo,lazy,Suspense} from 'react'
+import {useEffect,useState,useMemo,useRef,lazy,Suspense} from 'react'
 const CostChart=lazy(()=>import('../components/CostChart'))
 import {useParams,useNavigate,useSearchParams,Link} from 'react-router-dom'
 import {useQuery,useQueryClient} from '@tanstack/react-query'
@@ -8,7 +8,7 @@ import type {Project,Region,Material,MeasureInput,EstimateSettings,Override} fro
 import {Busy,ErrorBox,Field,Modal,Badge,Empty} from '../components/ui'
 import {RegionEditor,waitJob} from '../components/RegionEditor'
 import {RenderBoundary} from '../components/RenderBoundary'
-import {MaterialPreview} from '../components/MaterialPreview'
+import {MaterialPreview,previewSignature} from '../components/MaterialPreview'
 import {useUI} from '../stores/ui'
 
 const tabs=[['overview','Overview',House],['upload','Photo',ImageIcon],['regions','Regions',ScanLine],['materials','Materials',Layers3],['design','Design studio',Palette],['measure','Measurements',ClipboardList],['estimate','Estimation',Calculator],['report','Report',FileText]] as const
@@ -17,8 +17,37 @@ export function Workspace(){
  const tab=params.get('tab')||'overview'
  const {data:p,isLoading,error}=useQuery({queryKey:['project',id],queryFn:()=>getProject(id)})
  const [edit,setEdit]=useState(false),[err,setErr]=useState('')
+ const livePreviews=useRef(new Map<string,{canvas:HTMLCanvasElement;signature:string}>())
+ const [leaving,setLeaving]=useState(false)
  function update(n:Project){qc.setQueryData(['project',id],n);qc.invalidateQueries({queryKey:['projects']})}
- function go(t:string){if(window.dispatchEvent(new Event("studio-check-unsaved",{cancelable:true})))setParams({tab:t})}
+ async function persistLive(){
+  if(!p)return
+  for(const [imageId,preview] of livePreviews.current){
+   const regs=(p.regions||[]).filter(r=>r.image_id===imageId)
+   if(preview.signature!==previewSignature(regs)||!regs.some(r=>r.assignment))continue
+   const blob=await new Promise<Blob>((resolve,reject)=>preview.canvas.toBlob(b=>b?resolve(b):reject(new Error('Could not save preview.')),'image/png'))
+   const form=new FormData();form.append('file',blob,'live-preview.png')
+   await api.post('/projects/'+id+'/designs/live',form,{params:{image_id:imageId}})
+  }
+ }
+ async function go(t:string){
+  if(!window.dispatchEvent(new Event("studio-check-unsaved",{cancelable:true})))return
+  if(tab==='materials'&&t!=='materials'&&p){
+   setLeaving(true);setErr('')
+   try{await persistLive();await qc.invalidateQueries({queryKey:['project',id]})}
+   catch(e){setErr(errorText(e));setLeaving(false);return}
+   setLeaving(false)
+  }
+  setParams({tab:t})
+ }
+ async function skipDesign(){
+  setLeaving(true);setErr('')
+  try{
+   await persistLive()
+   const r=await api.post<Project>('/projects/'+id+'/designs/use-live')
+   update(r.data);setParams({tab:'measure'})
+  }catch(e){setErr(errorText(e))}finally{setLeaving(false)}
+ }
  async function save(e:React.FormEvent<HTMLFormElement>){e.preventDefault();try{const r=await api.patch<Project>('/projects/'+id,Object.fromEntries(new FormData(e.currentTarget)));update(r.data);setEdit(false);notify('Project updated')}catch(e){setErr(errorText(e))}}
  if(isLoading)return <Busy/>
  if(error||!p)return <div className="page"><ErrorBox message={errorText(error)}/><Link to="/projects">Back to projects</Link></div>
@@ -28,6 +57,7 @@ export function Workspace(){
  <div className="page-heading heading-row"><div><div className="eyebrow">PROJECT WORKSPACE</div><h1>{p.name}</h1><p>{p.location||'Location not specified'} · {p.house_type}</p></div><Badge status={p.status}/></div>
  <div className="workflow-progress"><span>Workspace progress</span><strong>{completedCount} of 8 steps ready</strong><div><i style={{width:completedCount/8*100+"%"}}/></div></div>
  <div className="workspace-tabs">{tabs.map(([k,t,Icon],i)=><button key={k} className={tab===k?'active':''} onClick={()=>go(k)}>{completed[i]&&tab!==k?<Check size={16}/>:<Icon size={16}/>}{t}<small>{i+1}</small></button>)}</div>
+ {err&&!edit&&<ErrorBox message={err}/>}
  <RenderBoundary resetKey={id+'|'+tab}>
  {tab==='overview'&&<div className="panel"><div className="panel-heading"><h2>Project details</h2><button className="secondary" onClick={()=>setEdit(true)}><Pencil size={15}/> Edit details</button></div>
  {p.cover&&<img className="workspace-cover" src={media(id,p.cover)} alt="Project exterior"/>}
@@ -35,8 +65,8 @@ export function Workspace(){
  <button className="primary" onClick={()=>go(p.image_count?'regions':'upload')}> {p.image_count?'Continue to regions':'Upload house photo'} <ArrowRight size={16}/></button></div>}
  {tab==='upload'&&<Upload p={p} update={update} next={()=>go('regions')}/>}
  {tab==='regions'&&(p.image_count?<RegionEditor project={p} onChange={update}/>:<NeedPhoto go={()=>go('upload')}/>)}
- {tab==='materials'&&<AssignMaterials p={p} update={update} next={()=>go('design')}/>}
- {tab==='design'&&<DesignStudio p={p} update={update}/>}
+ {tab==='materials'&&<AssignMaterials p={p} update={update} next={()=>go('design')} onSkip={skipDesign} leaving={leaving} onPreview={(imageId,canvas,signature)=>livePreviews.current.set(imageId,{canvas,signature})}/>}
+ {tab==='design'&&<DesignStudio p={p} update={update} next={()=>go('measure')}/>}
  {tab==='measure'&&<Measurements p={p} update={update} next={()=>go('estimate')}/>}
  {tab==='estimate'&&<Estimation p={p} next={()=>go('report')}/>}
  {tab==='report'&&<ReportPanel p={p} back={()=>go('estimate')}/>}
@@ -71,7 +101,7 @@ export function Upload({p,update,next}:{p:Project;update:(p:Project)=>void;next:
  </div>
 }
 const EMPTY_MATERIALS:Material[]=[]
-function AssignMaterials({p,update,next}:{p:Project;update:(p:Project)=>void;next:()=>void}){
+function AssignMaterials({p,update,next,onPreview,onSkip,leaving}:{p:Project;update:(p:Project)=>void;next:()=>void;onSkip:()=>void;leaving:boolean;onPreview:(imageId:string,canvas:HTMLCanvasElement,signature:string)=>void}){
  const {data,error}=useQuery({queryKey:['materials'],queryFn:getMaterials})
  const materials=data||EMPTY_MATERIALS
  const [rid,setRid]=useState(''),[mid,setMid]=useState(''),[color,setColor]=useState('#c5af91'),[opacity,setOpacity]=useState(.65)
@@ -105,7 +135,8 @@ function AssignMaterials({p,update,next}:{p:Project;update:(p:Project)=>void;nex
  const quantity=chosen&&applicable>0?applicable/chosen.coverage*(1+chosen.wastage/100):0
  const purchase=chosen&&['box','unit','panel'].includes(chosen.unit)?Math.ceil(quantity):Math.ceil(quantity*100)/100
  return <div className="material-workspace">
-  <MaterialPreview src={media(p.id,photo.processed)} regions={surfaces} materials={materials} selectedId={r.id} draft={draft} onSelect={setRid}/>
+  <MaterialPreview src={media(p.id,photo.processed)} regions={surfaces} materials={materials} selectedId={r.id} draft={draft} onSelect={setRid}
+   onRendered={canvas=>onPreview(photo.id,canvas,previewSignature(surfaces))}/>
   <section className="panel form-stack finish-panel"><div><div className="eyebrow">FINISH SELECTION</div><h2>Choose a material</h2></div>
    <p className="muted">Selected surface · <strong>{r.label}</strong></p>
    <Field label="Surface"><select value={r.id} onChange={e=>setRid(e.target.value)}>{p.regions?.map((x,i)=><option key={x.id} value={x.id}>{x.label} · {i+1}</option>)}</select></Field>
@@ -123,11 +154,12 @@ function AssignMaterials({p,update,next}:{p:Project;update:(p:Project)=>void;nex
    <ErrorBox message={err||(error?errorText(error):'')}/>
    <div className="modal-actions"><button className="primary" disabled={!mid||busy} onClick={()=>apply()}><Check size={16}/> Save appearance</button>
     {r.assignment&&<button className="secondary" disabled={busy} onClick={remove}>Remove finish</button>}
-    <button className="secondary" onClick={next}>Design studio <ArrowRight size={16}/></button></div>
+    <button className="secondary" onClick={next} disabled={leaving||busy}>Design studio <ArrowRight size={16}/></button>
+    <button className="secondary" onClick={onSkip} disabled={leaving||busy||!p.regions?.some(x=>x.assignment)}>Skip Design studio <ArrowRight size={16}/></button></div>
   </section>
  </div>
 }
-function DesignStudio({p,update}:{p:Project;update:(p:Project)=>void}){
+function DesignStudio({p,update,next}:{p:Project;update:(p:Project)=>void;next:()=>void}){
  const [instructions,setInstructions]=useState(''),[busy,setBusy]=useState(false),[err,setErr]=useState(''),[chosen,setChosen]=useState(''),[slider,setSlider]=useState(50)
  const {data:health}=useQuery({queryKey:['health'],queryFn:async()=>(await api.get('/health')).data})
  const [photoId,setPhotoId]=useState(p.images?.at(-1)?.id||'')
@@ -137,7 +169,13 @@ function DesignStudio({p,update}:{p:Project;update:(p:Project)=>void}){
  const designs=p.designs||[],d=designs.find(x=>x.id===chosen)||designs.at(-1),original=p.images?.find(i=>i.id===d?.image_id)||p.images?.at(-1)
  async function generate(method:'simulation'|'ai'){setBusy(true);setErr('');try{const r=await api.post('/projects/'+p.id+'/jobs',{method,instructions,image_id:photoId});const result=await waitJob(p.id,r.data.id);update(await getProject(p.id));setChosen(result.design_id)}catch(e){setErr(errorText(e))}finally{setBusy(false)}}
  async function select(){if(!d)return;try{const r=await api.post<Project>('/projects/'+p.id+'/designs/'+d.id+'/select');update(r.data)}catch(e){setErr(errorText(e))}}
- return <div className="panel form-stack"><h2>Design studio</h2><p className="muted">Previews are conceptual. Verify geometry and materials on site.</p>
+ async function skip(){setBusy(true);setErr('');try{
+  const r=await api.post<Project>('/projects/'+p.id+'/designs/use-live')
+  update(r.data);next()
+ }catch(e){setErr(errorText(e))}finally{setBusy(false)}}
+ return <div className="panel form-stack"><div className="panel-heading"><h2>Design studio</h2>
+ <button className="primary" disabled={busy||!p.regions?.some(r=>r.assignment)} onClick={skip}>Skip · Use live preview <ArrowRight size={16}/></button></div>
+ <p className="muted">Skip to use your latest saved material preview in the report. Previews are conceptual. Verify geometry and materials on site.</p>
  {((p.images?.length||0)>1)&&<Field label="Photograph"><select value={photoId} onChange={e=>{setPhotoId(e.target.value);setPalette([])}}>{p.images?.map((im,i)=><option key={im.id} value={im.id}>Photograph {i+1}</option>)}</select></Field>}
  <Field label="Design instructions"><textarea rows={3} value={instructions} onChange={e=>setInstructions(e.target.value)} placeholder="Describe the finish and lighting you want"/></Field>
  {health?.vision_provider&&health.vision_provider!=='none'&&<div className="modal-actions"><button className="secondary" disabled={busy} onClick={suggest}><Sparkles size={16}/> Suggest colors with {health.vision_provider}</button></div>}

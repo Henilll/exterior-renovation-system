@@ -588,6 +588,79 @@ def job(pid:str,jid:str,u:M.User=Depends(security.current),s:Session=Depends(db)
     if not j or j.project_id!=pid: raise HTTPException(404,"Job not found")
     return {"id":j.id,"status":j.status,"result":j.result,"error":j.error}
 
+def live_signature(regs):
+    import hashlib
+    payload=[{"id":r.id,"points":r.points,"material":r.assignment.material_id,
+              "color":r.assignment.color or r.assignment.material.color,
+              "opacity":r.assignment.opacity,"texture":r.assignment.material.texture}
+             for r in sorted(regs,key=lambda r:r.id)]
+    return hashlib.sha256(json.dumps(payload,sort_keys=True).encode()).hexdigest()
+
+
+def live_regions(p,image_id):
+    return [r for r in p.regions if r.image_id==image_id and r.confirmed and r.assignment]
+
+
+@app.post("/api/projects/{pid}/designs/live")
+async def save_live_design(pid:str,image_id:str,file:UploadFile=File(...),
+        u:M.User=Depends(security.current),s:Session=Depends(db)):
+    from PIL import Image
+    p=owned(s,u,pid);limit("live:"+u.id,30,60)
+    im=next((i for i in p.images if i.id==image_id),None)
+    if not im: raise HTTPException(404,"Image not found")
+    regs=live_regions(p,image_id)
+    if not regs: raise HTTPException(422,"Assign materials first.")
+    raw=await file.read(config.MAX_UPLOAD+1)
+    if len(raw)>config.MAX_UPLOAD: raise HTTPException(413,"Preview exceeds the upload limit.")
+    try:
+        with Image.open(io.BytesIO(raw)) as opened:
+            if opened.format!="PNG" or min(opened.size)<32 or max(opened.size)>2200:
+                raise ValueError()
+            with Image.open(storage.path(im.processed)) as original:
+                if abs((opened.width/opened.height)/(original.width/original.height)-1)>.015:
+                    raise ValueError()
+            opened.load()
+            buf=io.BytesIO();opened.convert("RGB").save(buf,"PNG")
+    except (ValueError,OSError,Image.DecompressionBombError):
+        raise HTTPException(422,"Upload a valid PNG preview matching the photograph.")
+    signature="live:"+live_signature(regs)
+    previous=next((d for d in reversed(p.designs) if d.method=="live" and d.image_id==image_id),None)
+    if previous and previous.instructions==signature:
+        return {"design_id":previous.id}
+    name=storage.save_bytes(buf.getvalue(),".png")
+    d=M.Design(project_id=pid,image_id=image_id,path=name,method="live",instructions=signature)
+    s.add(d);s.commit()
+    return {"design_id":d.id}
+
+
+def use_live_design(s,p,image_id=None):
+    im=next((i for i in p.images if i.id==image_id),None) if image_id else None
+    if image_id and not im: raise HTTPException(404,"Image not found")
+    if not im:
+        latest=next((d for d in reversed(p.designs) if d.method=="live" and
+            live_regions(p,d.image_id) and d.instructions=="live:"+live_signature(live_regions(p,d.image_id))),None)
+        im=next((i for i in p.images if latest and i.id==latest.image_id),None)
+    if not im:
+        im=next((i for i in reversed(p.images) if live_regions(p,i.id)),None)
+    if not im: raise HTTPException(422,"Assign at least one material before using a preview.")
+    regs=live_regions(p,im.id)
+    if not regs: raise HTTPException(422,"Assign at least one material before using a preview.")
+    signature="live:"+live_signature(regs)
+    d=next((d for d in reversed(p.designs) if d.method=="live" and d.image_id==im.id and d.instructions==signature),None)
+    if not d:
+        name=visual.simulation(im,regs)
+        d=M.Design(project_id=p.id,image_id=im.id,path=name,method="live",instructions=signature)
+        s.add(d);s.flush()
+    for other in p.designs: other.selected=False
+    d.selected=True;touch(p,"Live preview selected");s.commit();s.expire_all()
+    return project_out(p,True)
+
+
+@app.post("/api/projects/{pid}/designs/use-live")
+def select_live_design(pid:str,image_id:str|None=None,u:M.User=Depends(security.current),s:Session=Depends(db)):
+    return use_live_design(s,owned(s,u,pid),image_id)
+
+
 @app.post("/api/projects/{pid}/designs/{did}/select")
 def select_design(pid:str,did:str,u:M.User=Depends(security.current),s:Session=Depends(db)):
     p=owned(s,u,pid)

@@ -4,7 +4,10 @@ import type {Material,Region,Point} from '../types'
 type Finish={material:Material;color:string;opacity:number}
 type Props={
  src:string;regions:Region[];materials:Material[];selectedId:string
- draft:Finish|null;onSelect:(id:string)=>void
+ draft:Finish|null;onSelect:(id:string)=>void;onRendered?:(canvas:HTMLCanvasElement)=>void
+}
+export function previewSignature(regions:Region[]){
+ return JSON.stringify(regions.filter(r=>r.confirmed&&r.assignment).map(r=>[r.id,r.points,r.assignment]))
 }
 function contains(points:Point[],x:number,y:number){
  let inside=false
@@ -82,8 +85,9 @@ function renderFinishes(image:HTMLImageElement,regions:Region[],materials:Materi
  return out
 }
 
-export function MaterialPreview({src,regions,materials,selectedId,draft,onSelect}:Props){
+export function MaterialPreview({src,regions,materials,selectedId,draft,onSelect,onRendered}:Props){
  const canvas=useRef<HTMLCanvasElement>(null),rendered=useRef<HTMLCanvasElement|null>(null)
+ const renderedCallback=useRef(onRendered);renderedCallback.current=onRendered
  const [image,setImage]=useState<HTMLImageElement|null>(null),[version,setVersion]=useState(0)
  const [split,setSplit]=useState(25),[outline,setOutline]=useState(true),[failed,setFailed]=useState(false)
  const [textures,setTextures]=useState<Record<string,HTMLImageElement>>({})
@@ -107,7 +111,16 @@ export function MaterialPreview({src,regions,materials,selectedId,draft,onSelect
  },[src])
  useEffect(()=>{
   if(!image)return
-  try{rendered.current=renderFinishes(image,regions,materials,selectedId,draft,textures);setVersion(v=>v+1)}
+  try{
+   rendered.current=renderFinishes(image,regions,materials,selectedId,draft,textures);setVersion(v=>v+1)
+   const active=regions.find(r=>r.id===selectedId)?.assignment
+   const matches=!draft||!!active&&active.material_id===draft.material.id&&
+    (active.color||draft.material.color).toLowerCase()===draft.color.toLowerCase()&&active.opacity===draft.opacity
+   if(matches&&regions.some(r=>r.confirmed&&r.assignment)&&
+    (!draft?.material.has_texture||!!textures[draft.material.id])&&
+    regions.every(r=>{const m=materials.find(m=>m.id===r.assignment?.material_id);return !m?.has_texture||!!textures[m.id]}))
+    renderedCallback.current?.(rendered.current)
+  }
   catch{setFailed(true)}
  },[image,regions,materials,selectedId,draft,textures])
  useEffect(()=>{
