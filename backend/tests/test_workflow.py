@@ -277,3 +277,32 @@ def test_material_texture_is_private(client):
     assert c.get("/api/materials/"+mid+"/texture").status_code==200
     user(c)
     assert c.get("/api/materials/"+mid+"/texture").status_code==404
+
+
+def test_window_length_cost_is_automatic(client):
+    c=client;user(c);pid=project(c);base="/api/projects/"+pid
+    image=c.post(base+"/images",files={"file":("house.png",image_bytes(),"image/png")}).json()["images"][0]
+    response=c.post(base+"/regions",json={"image_id":image["id"],"label":"Window",
+        "points":[[.2,.2],[.4,.2],[.4,.5],[.2,.5]]})
+    rid=response.json()["regions"][0]["id"]
+    rail=next(m for m in c.get("/api/materials").json() if m["category"]=="Glass railing")
+    assigned=c.put(base+"/regions/"+rid+"/assignment",json={"material_id":rail["id"]})
+    assert assigned.status_code==200,assigned.text
+    estimate=assigned.json()["estimate"]
+    assert estimate and estimate["result"]["items"][0]["applicable_unit"]=="rft"
+    assert abs(estimate["result"]["items"][0]["applicable"]-4)<.01
+    assert "assumed 4" in estimate["result"]["items"][0]["measurement_note"]
+    recalculated=c.post(base+"/estimation",json={})
+    assert recalculated.status_code==200,recalculated.text
+
+
+def test_manual_area_with_length_material_uses_entered_width(client):
+    c=client;user(c);pid=project(c);base="/api/projects/"+pid
+    image=c.post(base+"/images",files={"file":("house.png",image_bytes(),"image/png")}).json()["images"][0]
+    rid=c.post(base+"/regions",json={"image_id":image["id"],"label":"Window",
+        "points":[[.2,.2],[.4,.2],[.4,.5],[.2,.5]]}).json()["regions"][0]["id"]
+    assert c.put(base+"/measurements",json={"region_id":rid,"width":6,"height":4}).status_code==200
+    mat=next(m for m in c.get("/api/materials").json() if m["unit"]=="rft")
+    assigned=c.put(base+"/regions/"+rid+"/assignment",json={"material_id":mat["id"]})
+    assert assigned.status_code==200,assigned.text
+    assert assigned.json()["estimate"]["result"]["items"][0]["applicable"]==6

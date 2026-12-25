@@ -18,3 +18,6 @@ The same persisted backend result feeds the web estimate and PDF. A report is re
 ## Automatic area estimates
 
 A confirmed door supplies an assumed 3 × 7 ft reference, or the user can mark a known rectangle and enter its dimensions. The polygon area is scaled by the reference width and height in normalized image coordinates. Door, window and gate overlaps are subtracted from wall areas using a union mask. Railing lengths use the horizontal extent of the outline. Measurements are approximate and assume a shared, axis-aligned plane. Perspective and different depths require separate references or manual measurements. Existing manual measurements are preserved unless explicitly replaced. Editing outlines updates automatic measurements.
+
+
+When no reference is supplied, automatic costing prefers a 3 × 7 ft door, then a 4 × 4 ft window, then a 30 × 12 ft wall, and finally a 30 × 20 ft image extent. Length-priced materials use the measured width when available or the scaled horizontal extent. These assumptions are displayed with estimate items and should be checked on site.

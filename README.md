@@ -79,7 +79,7 @@ The defaults are `gemini-3.5-flash-lite` and `qwen/qwen3.8-27b`. Model availabil
 
 ### Automatic measurements
 
-After confirming detected outlines, a door can provide an assumed 3 × 7 ft scale. Measurements are saved for the photograph automatically. In **Measurements**, use **Calculate all regions** to supply a known rectangle, or to recalculate using the door. Existing manual measurements are preserved unless replacement is selected. Wall openings are subtracted using the confirmed door, window and gate outlines. Areas assume a shared plane and are advisory. Perspective, hidden surfaces and actual door sizes can cause substantial errors. Verify dimensions before using the estimate.
+Costs and missing measurements are calculated automatically when finishes are assigned. A confirmed door supplies an assumed 3 × 7 ft scale. Without a door, the app uses an assumed 4 × 4 ft window, a 30 × 12 ft wall, or a 30 × 20 ft image extent, in that order. Measurements are saved for the photograph automatically. In **Measurements**, use **Calculate all regions** to supply a known rectangle, or to recalculate using the door. Existing manual measurements are preserved unless replacement is selected. Length-priced finishes use the measured or estimated horizontal width. Wall openings are subtracted using the confirmed door, window and gate outlines. Areas assume a shared plane and are advisory. Perspective, hidden surfaces and actual door sizes can cause substantial errors. Verify dimensions before using the estimate.
 
 ### Fully local AI models
 

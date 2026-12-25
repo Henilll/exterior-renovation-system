@@ -56,8 +56,11 @@ def estimate(rows, settings):
     for region, material, measurement in rows:
         o = overrides.get(region.id, {})
         is_length = material.unit == "rft"
-        applicable = measurement.result["length_m"] / .3048 if is_length else measurement.result["net_sqm"] / .09290304
-        if applicable <= 0: raise HTTPException(422, f"Missing compatible measurement for {region.label}")
+        measured = measurement.result
+        length = measured.get("length_m", 0) or measured.get("estimated_width_m", 0)
+        area = measured.get("net_sqm", 0) or measured.get("estimated_area_sqm", 0)
+        applicable = length / .3048 if is_length else area / .09290304
+        if applicable <= 0: raise HTTPException(422, f"Could not estimate dimensions for {region.label}")
         coverage = positive(o.get("coverage", material.coverage), "coverage")
         coats = positive(o.get("coats", 1), "coats")
         if not coats.is_integer(): raise HTTPException(422, "Coats must be a whole number")
@@ -74,7 +77,11 @@ def estimate(rows, settings):
         items.append({"region_id":region.id,"region":region.label,"material":material.name,"unit":material.unit,
             "applicable":round(applicable,4),"applicable_unit":"rft" if is_length else "sqft","coverage":coverage,
             "coats":int(coats),"wastage":waste,"base":round(base,4),"quantity":quantity,"rate":rate,
-            "labour_rate":labour,"material_cost":mc,"labour_cost":lc,"total":round(mc+lc,2)})
+            "labour_rate":labour,"material_cost":mc,"labour_cost":lc,"total":round(mc+lc,2),
+            "measurement_note":(measured.get("note","") +
+                (" Missing dimensions were estimated from the photo scale."
+                 if (is_length and not measured.get("length_m")) or
+                    (not is_length and not measured.get("net_sqm")) else ""))})
     mat = round(sum(i["material_cost"] for i in items),2)
     lab = round(sum(i["labour_cost"] for i in items),2)
     extra = positive(settings.get("additional",0), "additional cost", True)
@@ -132,7 +139,9 @@ def automatic_measurements(regions, reference, unit="ft"):
             length = (max(p[0] for p in r.points)-min(p[0] for p in r.points)) * sx
         note = ("Approximate planar area using " + reference.get("source", "a supplied reference") +
                 ". Perspective and depth can change scale. Verify on site.")
+        width = (max(p[0] for p in r.points)-min(p[0] for p in r.points)) * sx
         results[r.id] = {"gross_sqm":round(gross,6), "opening_sqm":round(cut,6),
+            "estimated_width_m":round(width,6), "estimated_area_sqm":round(gross-cut,6),
             "net_sqm":round(gross-cut,6), "length_m":round(length,6),
             "net_sqft":round((gross-cut)/AREA["sqft"],4), "method":"auto", "note":note}
     return results

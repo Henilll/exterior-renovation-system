@@ -10,6 +10,6 @@ export type MeasureResult={gross_sqm:number;opening_sqm:number;net_sqm:number;le
 export type Design={id:string;image_id:string|null;path:string;method:string;instructions:string;selected:boolean;created_at:string}
 export type Override={coverage?:number;coats?:number;wastage?:number;quantity?:number;rate?:number;labour?:number}
 export type EstimateSettings={additional:number;tax_rate:number;tax_included:boolean;overrides:Record<string,Override>}
-export type EstimateItem={region_id:string;region:string;material:string;unit:string;applicable:number;applicable_unit:string;coverage:number;coats:number;wastage:number;base:number;quantity:number;rate:number;labour_rate:number;material_cost:number;labour_cost:number;total:number}
+export type EstimateItem={region_id:string;region:string;material:string;unit:string;applicable:number;applicable_unit:string;coverage:number;coats:number;wastage:number;base:number;quantity:number;rate:number;labour_rate:number;material_cost:number;labour_cost:number;total:number;measurement_note?:string}
 export type Estimate={id:string;stale?:boolean;settings:EstimateSettings;result:{items:EstimateItem[];material_cost:number;labour_cost:number;additional:number;subtotal:number;tax_rate:number;tax_included:boolean;tax:number;total:number}}
 export type ProjectList={items:Project[];total:number;stats:{projects:number;drafts:number;estimates:number;in_progress:number}}

@@ -80,8 +80,61 @@ def is_stale(p, e):
     try: return current_estimate(p,e.settings) != e.result
     except HTTPException: return True
 
+def inferred_reference(regs):
+    ref=door_reference(regs)
+    if ref: return ref,"ft"
+    window=next((r for r in regs if r.label.lower() in ("window","window glass")),None)
+    wall=next((r for r in regs if "wall" in r.label.lower()),None)
+    target=window or wall
+    if target:
+        xs=[pt[0] for pt in target.points];ys=[pt[1] for pt in target.points]
+        box=[min(xs),min(ys),max(xs),max(ys)]
+        if box[2]-box[0]>=.002 and box[3]-box[1]>=.002:
+            return {"box":box,"width":4 if window else 30,"height":4 if window else 12,
+                    "source":"an assumed 4 × 4 ft window" if window else "an assumed 30 × 12 ft wall"},"ft"
+    return {"box":[0,0,1,1],"width":30,"height":20,
+            "source":"an assumed 30 × 20 ft image extent"},"ft"
+
+
+def ensure_estimate_measurements(s,p):
+    """Fill missing dimensions for assigned surfaces using a shared, disclosed scale."""
+    s.flush();s.expire(p,["regions"])
+    image_ids={r.image_id for r in p.regions if r.confirmed and r.assignment}
+    for image_id in image_ids:
+        regs=[r for r in p.regions if r.image_id==image_id and r.confirmed]
+        existing=next((r.measurement for r in regs if r.measurement and r.measurement.inputs.get("method")=="auto"),None)
+        if existing:
+            ref=existing.inputs.get("reference",{});unit=existing.inputs.get("unit","ft")
+            try: engine.automatic_measurements(regs,ref,unit)
+            except HTTPException: ref,unit=inferred_reference(regs)
+        else: ref,unit=inferred_reference(regs)
+        results=engine.automatic_measurements(regs,ref,unit)
+        for r in regs:
+            result=results[r.id]
+            if not r.measurement:
+                inputs={"region_id":r.id,"method":"auto","unit":unit,"area_unit":"sqft",
+                        "width":0,"height":0,"openings":0,"perimeter":0,"segments":[],"reference":ref}
+                s.add(M.Measurement(project_id=p.id,region_id=r.id,inputs=inputs,result=result))
+            elif r.measurement.inputs.get("method")=="auto":
+                r.measurement.result=result
+            else:
+                # Keep manually entered dimensions. Supply a missing width or area for pricing.
+                saved=dict(r.measurement.result)
+                if not saved.get("length_m"):
+                    inputs=r.measurement.inputs
+                    if inputs.get("method")=="wall" and inputs.get("width",0)>0 and inputs.get("unit") in engine.LENGTH:
+                        saved["estimated_width_m"]=inputs["width"]*engine.LENGTH[inputs["unit"]]
+                    else:
+                        saved["estimated_width_m"]=result["estimated_width_m"]
+                if not saved.get("net_sqm"):
+                    saved["estimated_area_sqm"]=result["estimated_area_sqm"]
+                r.measurement.result=saved
+    s.flush();s.expire_all()
+
+
 def refresh_estimate(s,p):
     """Save updated costs when every assigned region has a measurement."""
+    ensure_estimate_measurements(s,p)
     s.flush();s.expire(p,["regions","estimates"])
     previous=p.estimates[-1] if p.estimates else None
     settings=previous.settings if previous else {}
@@ -400,13 +453,8 @@ def refresh_auto_measure(s,p,image_id):
     existing=next((r.measurement for r in regs if r.measurement and r.measurement.inputs.get("method")=="auto"),None)
     if not existing: return False
     ref=existing.inputs["reference"];unit=existing.inputs["unit"]
-    if ref.get("source")=="an assumed 3 × 7 ft door":
-        ref=door_reference(regs)
-        if not ref:
-            for r in regs:
-                if r.measurement and r.measurement.inputs.get("method")=="auto": s.delete(r.measurement)
-            return True
-        unit="ft"
+    if ref.get("source","").startswith("an assumed "):
+        ref,unit=inferred_reference(regs)
     apply_auto_measure(s,p,regs,ref,unit,refresh_existing=True)
     return True
 
@@ -443,6 +491,7 @@ def measurement(pid:str,body:S.MeasurementInput,u:M.User=Depends(security.curren
 @app.post("/api/projects/{pid}/estimation")
 def estimation(pid:str,body:S.EstimateInput,u:M.User=Depends(security.current),s:Session=Depends(db)):
     p=owned(s,u,pid)
+    ensure_estimate_measurements(s,p)
     result=current_estimate(p,body.model_dump())
     e=M.Estimate(project_id=pid,settings=body.model_dump(),result=result,items=[M.EstimateItem(data=i) for i in result["items"]])
     s.add(e);touch(p,"Estimate calculated");s.commit();return {"id":e.id,"settings":e.settings,"result":e.result}
