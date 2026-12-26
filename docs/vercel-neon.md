@@ -52,6 +52,12 @@ The root entry point is `main.py`. Vercel installs the root `requirements.txt`.
 
 The frontend proxy keeps session cookies on the frontend origin. Use separate Neon branches and secrets for preview environments when needed.
 
+## Public assignment workspace
+
+On Vercel, public workspace access is enabled by default. Visitors receive a private guest session automatically and can create projects without signing up. Set `PUBLIC_WORKSPACE=false` in the API project if you want to restore account based access.
+
+Guest access is tied to the browser session cookie, which expires after seven days. Clearing cookies or switching browsers loses access to that guest's projects.
+
 ## 5. Optional AI detection
 
 Set these variables in the API project and redeploy.

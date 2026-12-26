@@ -174,14 +174,15 @@ def project_out(p, detail=False):
     return d
 
 @app.get("/api/health")
-def health(): return {"status":"ok","max_upload_bytes":config.MAX_UPLOAD,"ai":config.ai_ready(),"ai_provider":"local","vision_provider":config.detection_provider() if config.detection_provider() in ("gemini","groq") else "none","preview_mode":"inpaint" if config.LOCAL_INPAINT else "simulation","segmentation":config.local_detection_ready(),"detection":config.detection_ready(),"detection_provider":config.detection_provider(),"demo":config.DEMO_MODE}
+def health(): return {"status":"ok","max_upload_bytes":config.MAX_UPLOAD,"ai":config.ai_ready(),"ai_provider":"local","vision_provider":config.detection_provider() if config.detection_provider() in ("gemini","groq") else "none","preview_mode":"inpaint" if config.LOCAL_INPAINT else "simulation","segmentation":config.local_detection_ready(),"detection":config.detection_ready(),"detection_provider":config.detection_provider(),"demo":config.DEMO_MODE,"public_workspace":config.PUBLIC_WORKSPACE}
 
 @app.post("/api/auth/guest")
 def guest(response:Response,request:Request,s:Session=Depends(db)):
-    if not config.DEMO_MODE: raise HTTPException(403,"Demo workspace disabled")
+    if not (config.DEMO_MODE or config.PUBLIC_WORKSPACE): raise HTTPException(403,"Guest workspace disabled")
     limit("guest:"+str(request.client.host),30,60)
-    u=M.User(name="Studio Guest",role="guest");s.add(u);s.commit()
-    sample_project(s,u)
+    u=M.User(name="Guest workspace",role="guest");s.add(u);s.commit()
+    if config.DEMO_MODE and not config.PUBLIC_WORKSPACE:
+        sample_project(s,u)
     return security.issue(u,response)
 
 @app.post("/api/auth/register")

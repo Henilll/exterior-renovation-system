@@ -25,6 +25,7 @@ if VERCEL and not os.getenv("DATABASE_URL"):
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
 MAX_UPLOAD = int(os.getenv("MAX_UPLOAD_MB", "3" if VERCEL else "15")) * 1024 * 1024
 DEMO_MODE = os.getenv("DEMO_MODE", "true" if ENV != "production" else "false").lower() == "true"
+PUBLIC_WORKSPACE = os.getenv("PUBLIC_WORKSPACE", "true" if VERCEL else "false").lower() == "true"
 # Free-tier vision is opt-in. Rendering stays on the local machine.
 VISION_PROVIDER = os.getenv("VISION_PROVIDER", "none").lower()
 VISION_KEY = os.getenv("VISION_API_KEY", "")
