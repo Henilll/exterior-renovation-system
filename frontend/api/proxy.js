@@ -7,10 +7,11 @@ export default async function proxy(req, res) {
   const backend = process.env.BACKEND_URL
   if (!backend) return res.status(503).json({ detail: 'Backend URL is not configured' })
   const incoming = new URL(req.url, 'https://frontend.invalid')
-  const parts = Array.isArray(req.query.path) ? req.query.path : String(req.query.path || '').split('/').filter(Boolean)
+  const route = String(req.query.route || '').split('/').filter(Boolean)
+  const parts = route.map(decodeURIComponent)
   const target = new URL('/api/' + parts.map(encodeURIComponent).join('/'), backend)
   for (const [key, value] of incoming.searchParams) {
-    if (key !== 'path') target.searchParams.append(key, value)
+    if (key !== 'route') target.searchParams.append(key, value)
   }
   const headers = { ...req.headers }
   for (const key of ['host', 'connection', 'transfer-encoding', 'x-forwarded-host']) delete headers[key]

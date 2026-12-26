@@ -1,10 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
-    "api/[...path].js": { "maxDuration": 60 }
+    "api/proxy.js": { "maxDuration": 60 }
   },
   "routes": [
     { "handle": "filesystem" },
+    { "src": "/api/(.*)", "dest": "/api/proxy?route=$1" },
     { "src": "/(?!api/).*", "dest": "/index.html" }
   ]
 }
