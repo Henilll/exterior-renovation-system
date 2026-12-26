@@ -7,7 +7,7 @@ import type {User} from '../types'
 import {Modal,Field,ErrorBox} from './ui'
 import {useUI} from '../stores/ui'
 const nav=[{to:'/',label:'Overview',icon:LayoutDashboard},{to:'/projects',label:'Projects',icon:FolderKanban},{to:'/materials',label:'Material library',icon:Layers3},{to:'/reports',label:'Reports',icon:FileText}]
-export function Brand(){return <div className="brand"><div className="brand-mark"><svg viewBox="0 0 32 32" fill="none" aria-hidden><path d="M5 26V11l11-6 11 6v15M10 26V14l6-3 6 3v12M16 11v15M5 26h22" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"/></svg></div><div><strong>Facade Studio</strong><small>RENOVATION SUITE</small></div></div>}
+export function Brand(){return <div className="brand"><div className="brand-mark"><svg viewBox="0 0 32 32" fill="none" aria-hidden><path d="M5 26V11l11-6 11 6v15M10 26V14l6-3 6 3v12M16 11v15M5 26h22" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"/></svg></div><div><strong>RenovaScope</strong><small>RENOVATION SUITE</small></div></div>}
 export function Shell({user,setUser}:{user:User|null;setUser:(u:User|null)=>void}){
  const loc=useLocation(),navto=useNavigate(),qc=useQueryClient()
  const [account,setAccount]=useState(false),[auth,setAuth]=useState<'login'|'register'|null>(null),[err,setErr]=useState(''),[mobile,setMobile]=useState(false),[search,setSearch]=useState('')

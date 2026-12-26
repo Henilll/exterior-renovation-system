@@ -1,6 +1,6 @@
-# Run Facade Studio
+# Run RenovaScope
 
-This guide covers running Facade Studio on another computer. Choose Docker for a single command to start both services, or run the backend and frontend in separate terminals.
+This guide covers running RenovaScope on another computer. Choose Docker for a single command to start both services, or run the backend and frontend in separate terminals.
 
 ## Get the project
 

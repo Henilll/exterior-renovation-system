@@ -4,17 +4,28 @@ import uuid
 from pathlib import Path
 from PIL import Image, ImageOps, UnidentifiedImageError
 from fastapi import HTTPException
-from ..config import DATA, MAX_UPLOAD
+from ..config import DATA, MAX_UPLOAD, VERCEL
+from ..db import engine
+from sqlalchemy import text
 Image.MAX_IMAGE_PIXELS = 40_000_000
 
 def path(name):
     p = (DATA / name).resolve()
     if not p.is_relative_to(DATA): raise HTTPException(400, "Invalid storage path")
+    if VERCEL and not p.exists():
+        with engine.connect() as connection:
+            data = connection.execute(text("SELECT content FROM media_objects WHERE name = :name"), {"name": name}).scalar_one_or_none()
+        if data is None: raise HTTPException(404, "Image not found")
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(data)
     return p
 
 def save_bytes(data, suffix):
     name = f"{uuid.uuid4().hex}{suffix}"
-    path(name).write_bytes(data)
+    if VERCEL:
+        with engine.begin() as connection:
+            connection.execute(text("INSERT INTO media_objects (name, content) VALUES (:name, :content)"), {"name": name, "content": data})
+    (DATA / name).write_bytes(data)
     return name
 
 def upload(data):
@@ -40,4 +51,10 @@ def upload(data):
 
 def remove(names):
     for n in set(names):
-        if n: path(n).unlink(missing_ok=True)
+        if not n: continue
+        local = (DATA / n).resolve()
+        if not local.is_relative_to(DATA): raise HTTPException(400, "Invalid storage path")
+        if VERCEL:
+            with engine.begin() as connection:
+                connection.execute(text("DELETE FROM media_objects WHERE name = :name"), {"name": n})
+        local.unlink(missing_ok=True)

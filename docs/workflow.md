@@ -1,6 +1,6 @@
 # User workflow
 
-Facade Studio guides a user from a house photograph to a downloadable renovation estimate. The user can save a project and return to edit it.
+RenovaScope guides a user from a house photograph to a downloadable renovation estimate. The user can save a project and return to edit it.
 
 ```mermaid
 flowchart TD

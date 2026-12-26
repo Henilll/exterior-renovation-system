@@ -16,7 +16,7 @@ def generate(project, estimate):
     styles.add(ParagraphStyle(name="StudioTitle",parent=styles["Title"],fontSize=25,leading=30,textColor=colors.HexColor("#162740"),alignment=TA_LEFT))
     styles.add(ParagraphStyle(name="SmallStudio",parent=styles["BodyText"],fontSize=9,leading=13))
     def p(t,style="SmallStudio"): return Paragraph(escape(str(t)),styles[style])
-    story=[p("FACADE STUDIO","Heading3"),p("Renovation cost report","StudioTitle"),
+    story=[p("RENOVASCOPE","Heading3"),p("Renovation cost report","StudioTitle"),
         p(f"Generated {datetime.now(timezone.utc):%d %b %Y} (UTC)"),Spacer(1,12),
         p(project.name,"Heading2"),p(f"Location: {project.location or 'Not specified'} | House type: {project.house_type}"),
         p(f"Customer: {project.customer or 'Not specified'} | Status: {project.status}"),p(project.description),Spacer(1,12)]
@@ -80,7 +80,7 @@ def generate(project, estimate):
         p(f"Tax rate {e['tax_rate']}%; {'included in' if e['tax_included'] else 'added to'} subtotal. Rates are user configurable and illustrative. Measurements are based on supplied dimensions. Visual previews are conceptual and are not construction drawings. Verify quantities on site.")])
     def footer(canvas,doc):
         canvas.setFont("Helvetica",8);canvas.setFillColor(colors.HexColor("#64748b"))
-        canvas.drawString(19*mm,12*mm,"Facade Studio | Renovation estimate")
+        canvas.drawString(19*mm,12*mm,"RenovaScope | Renovation estimate")
         canvas.drawRightString(191*mm,12*mm,f"Page {doc.page}")
     doc.build(story,onFirstPage=footer,onLaterPages=footer)
     return out.getvalue()

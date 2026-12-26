@@ -1,12 +1,12 @@
-# Facade Studio
+# RenovaScope
 
 A full-stack workspace for exterior renovation planning. Upload a house photo, confirm building regions, assign finishes, compare previews, enter measurements and download a cost report.
 
-For setup on another computer, see [Run Facade Studio](README-setup.md). The guide covers Docker and separate backend and frontend commands.
+For setup on another computer, see [Run RenovaScope](README-setup.md). The guide covers Docker and separate backend and frontend commands.
 
 ## Demo video
 
-[![Watch the Facade Studio demo on YouTube](https://img.youtube.com/vi/HoFuhy_GGSA/hqdefault.jpg)](https://youtu.be/HoFuhy_GGSA)
+[![Watch the RenovaScope demo on YouTube](https://img.youtube.com/vi/HoFuhy_GGSA/hqdefault.jpg)](https://youtu.be/HoFuhy_GGSA)
 
 [Watch the demo on YouTube](https://youtu.be/HoFuhy_GGSA)
 
@@ -58,7 +58,7 @@ flowchart TD
 
 ## Run the project
 
-Follow [Run Facade Studio](README-setup.md) for a fresh installation using Docker or separate backend and frontend terminals. The guide includes commands for macOS, Linux and Windows.
+Follow [Run RenovaScope](README-setup.md) for a fresh installation using Docker or separate backend and frontend terminals. The guide includes commands for macOS, Linux and Windows.
 
 ## What is implemented
 
@@ -127,6 +127,8 @@ Playwright starts isolated local servers on ports 8001 and 5174 and uses install
 
 ## Deployment
 
+For Vercel and Neon, follow the [cloud deployment guide](docs/vercel-neon.md). It covers database migrations, persistent image storage and both Vercel projects.
+
 For PostgreSQL, install `backend/requirements-postgres.txt` and set `DATABASE_URL=postgresql+psycopg://...`. Run Alembic before starting the API. Set `APP_ENV=production`, a strong `JWT_SECRET_KEY`, `DEMO_MODE=false`, and the exact HTTPS `FRONTEND_URL`. Serve the frontend and API behind the same HTTPS origin with `/api` proxied to FastAPI. Persist and back up the database and image directory. Production needs a shared rate limiter and durable job queue for multiple instances.
 
 ## Documentation
@@ -141,9 +143,11 @@ For PostgreSQL, install `backend/requirements-postgres.txt` and set `DATABASE_UR
 
 The sample photograph is sourced from [Unsplash](https://images.unsplash.com/photo-1600596542815-ffad4c1539a9). The sample measurements and INR rates are illustrative. AI previews and simulations are conceptual, not construction drawings.
 
+The screenshots and example PDF were captured before the RenovaScope rename and may show the previous brand.
+
 ## Application screenshots
 
-![Facade Studio workspace overview](screenshots/overview.png)
+![RenovaScope workspace overview](screenshots/overview.png)
 
 ### Workflow screens
 

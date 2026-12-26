@@ -6,9 +6,10 @@ from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(ROOT / ".env")
-DATA = Path(os.getenv("IMAGE_STORAGE_PATH", str(ROOT / "data" / "images"))).resolve()
+VERCEL = os.getenv("VERCEL") == "1"
+DATA = Path(os.getenv("IMAGE_STORAGE_PATH", "/tmp/renovascope-images" if VERCEL else str(ROOT / "data" / "images"))).resolve()
 DATA.mkdir(parents=True, exist_ok=True)
-ENV = os.getenv("APP_ENV", "development")
+ENV = os.getenv("APP_ENV", "production" if VERCEL else "development")
 SECRET = os.getenv("JWT_SECRET_KEY")
 if not SECRET:
     if ENV == "production":
@@ -19,8 +20,10 @@ if not SECRET:
         secret_file.chmod(0o600)
     SECRET = secret_file.read_text()
 DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{ROOT / 'data' / 'studio.db'}")
+if VERCEL and not os.getenv("DATABASE_URL"):
+    raise RuntimeError("Vercel requires a Neon DATABASE_URL")
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
-MAX_UPLOAD = int(os.getenv("MAX_UPLOAD_MB", "15")) * 1024 * 1024
+MAX_UPLOAD = int(os.getenv("MAX_UPLOAD_MB", "3" if VERCEL else "15")) * 1024 * 1024
 DEMO_MODE = os.getenv("DEMO_MODE", "true" if ENV != "production" else "false").lower() == "true"
 # Free-tier vision is opt-in. Rendering stays on the local machine.
 VISION_PROVIDER = os.getenv("VISION_PROVIDER", "none").lower()

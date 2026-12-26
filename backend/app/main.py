@@ -7,7 +7,7 @@ from pathlib import Path
 from fastapi import FastAPI, Depends, HTTPException, Request, Response, UploadFile, File, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
-from sqlalchemy import select, func, delete as sql_delete
+from sqlalchemy import select, func, text, delete as sql_delete
 from sqlalchemy.orm import Session, object_session
 from . import config, models as M, schemas as S, security
 from .db import db, Session as SessionLocal, Base, engine as db_engine
@@ -15,14 +15,15 @@ from .services import storage, visual, engine, report, detection
 from .seed import seed_catalogue, sample_project
 import io
 
-app=FastAPI(title="Facade Studio API",version="1.0.0")
+app=FastAPI(title="RenovaScope API",version="1.0.0")
 app.add_middleware(CORSMiddleware,allow_origins=config.ALLOWED_ORIGINS,allow_credentials=True,allow_methods=["GET","POST","PATCH","PUT","DELETE"],allow_headers=["Content-Type","Authorization"])
 
 @app.on_event("startup")
 def startup():
     # Local bootstrap; production deployments run Alembic before starting.
     if config.ENV != "production": Base.metadata.create_all(db_engine)
-    with SessionLocal() as s: seed_catalogue(s)
+    if config.ENV != "production":
+        with SessionLocal() as s: seed_catalogue(s)
 
 @app.middleware("http")
 async def origin_guard(request, call_next):
@@ -34,6 +35,21 @@ async def origin_guard(request, call_next):
 _hits=defaultdict(deque)
 _lock=threading.Lock()
 def limit(key, count=5, seconds=60):
+    if config.VERCEL:
+        import hashlib
+        digest = hashlib.sha256(f"{key}:{seconds}".encode()).hexdigest()
+        window = int(time.time()) // seconds * seconds
+        with db_engine.begin() as connection:
+            hits = connection.execute(text("""
+                INSERT INTO rate_limits (key, window_start, hits) VALUES (:key, :window, 1)
+                ON CONFLICT (key) DO UPDATE SET
+                  hits = CASE WHEN rate_limits.window_start = EXCLUDED.window_start
+                         THEN rate_limits.hits + 1 ELSE 1 END,
+                  window_start = EXCLUDED.window_start
+                RETURNING hits
+            """), {"key": digest, "window": window}).scalar_one()
+        if hits > count: raise HTTPException(429,"Too many requests. Try again shortly.")
+        return
     with _lock:
         q=_hits[key]; t=time.monotonic()
         while q and q[0]<t-seconds: q.popleft()
@@ -279,7 +295,7 @@ def queue_detection(s,p,image_id,background):
     if existing and existing.status in ("queued","running"): return existing
     j=M.Job(project_id=p.id,kind="detection",result={"image_id":image_id})
     s.add(j);s.commit()
-    background.add_task(run_job,j.id,p.id,"detection","")
+    schedule_job(background,s,j,p.id,"detection","")
     return j
 
 def latest_detection(s,pid,image_id):
@@ -502,6 +518,13 @@ def last_estimate(pid:str,u:M.User=Depends(security.current),s:Session=Depends(d
     if not p.estimates: raise HTTPException(404,"No estimate yet")
     e=p.estimates[-1];return {"id":e.id,"settings":e.settings,"result":e.result}
 
+def schedule_job(background, session, job, pid, kind, instructions):
+    if config.VERCEL:
+        run_job(job.id, pid, kind, instructions)
+        session.refresh(job)
+    else:
+        background.add_task(run_job, job.id, pid, kind, instructions)
+
 def run_job(jid,pid,kind,instructions):
     with SessionLocal() as s:
         j=s.get(M.Job,jid)
@@ -571,7 +594,7 @@ def start_job(pid:str,body:S.DesignInput,background:BackgroundTasks,u:M.User=Dep
     p=owned(s,u,pid);limit("ai:"+u.id,8,60)
     if body.image_id and not any(i.id==body.image_id for i in p.images): raise HTTPException(404,"Image not found")
     j=M.Job(project_id=pid,kind=body.method,result={"image_id":body.image_id} if body.image_id else None);s.add(j);s.commit()
-    background.add_task(run_job,j.id,pid,body.method,body.instructions)
+    schedule_job(background,s,j,pid,body.method,body.instructions)
     return {"id":j.id,"status":j.status}
 
 @app.post("/api/projects/{pid}/segmentation")
@@ -579,7 +602,7 @@ def start_seg(pid:str,background:BackgroundTasks,image_id:str|None=None,u:M.User
     p=owned(s,u,pid);limit("seg:"+u.id,4,60)
     if image_id and not any(i.id==image_id for i in p.images): raise HTTPException(404,"Image not found")
     j=M.Job(project_id=pid,kind="segmentation",result={"image_id":image_id} if image_id else None);s.add(j);s.commit()
-    background.add_task(run_job,j.id,pid,"segmentation","")
+    schedule_job(background,s,j,pid,"segmentation","")
     return {"id":j.id,"status":j.status}
 
 @app.get("/api/projects/{pid}/jobs/{jid}")

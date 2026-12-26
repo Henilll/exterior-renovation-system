@@ -2,7 +2,7 @@
 
 ## Product
 
-Facade Studio is the AI Exterior Renovation & Cost Estimation System. The working application includes accounts, project management, photo uploads, editable region outlines, material assignments, previews, measurements, cost estimates and PDF reports.
+RenovaScope is the AI Exterior Renovation & Cost Estimation System. The working application includes accounts, project management, photo uploads, editable region outlines, material assignments, previews, measurements, cost estimates and PDF reports.
 
 ## Stack and architecture
 

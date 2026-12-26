@@ -22,7 +22,7 @@ function App(){
  async function submit(e:React.FormEvent<HTMLFormElement>){e.preventDefault();const f=new FormData(e.currentTarget);try{const r=await api.post('/auth/'+(login?'login':'register'),Object.fromEntries(f));setUser(r.data);setErr('');sessionStorage.removeItem('signedOut')}catch(e){setErr(errorText(e))}}
  async function guest(){try{const r=await api.post('/auth/guest');setUser(r.data);setErr('');sessionStorage.removeItem('signedOut')}catch(e){setErr(errorText(e))}}
  if(loading)return <Busy/>
- if(!user)return <div className="auth-page"><div className="auth-card"><div className="eyebrow">FACADE STUDIO</div><h1>{login?'Sign in':'Create an account'}</h1><p className="muted">Access your renovation workspace.</p><form className="form-stack" onSubmit={submit}>
+ if(!user)return <div className="auth-page"><div className="auth-card"><div className="eyebrow">RENOVASCOPE</div><h1>{login?'Sign in':'Create an account'}</h1><p className="muted">Access your renovation workspace.</p><form className="form-stack" onSubmit={submit}>
  {!login&&<Field label="Full name"><input name="name" required/></Field>}<Field label="Email"><input type="email" name="email" required/></Field><Field label="Password"><input type="password" name="password" minLength={8} required/></Field><ErrorBox message={err}/><button className="primary">{login?'Sign in':'Create account'}</button></form>
  <button className="text-btn" onClick={()=>setLogin(!login)}>{login?'Create an account':'Sign in instead'}</button><button className="secondary full" onClick={guest}>Open demo workspace</button></div></div>
  return <BrowserRouter><Routes><Route element={<Shell user={user} setUser={u=>{setUser(u);if(!u)sessionStorage.setItem('signedOut','1')}}/>}>
